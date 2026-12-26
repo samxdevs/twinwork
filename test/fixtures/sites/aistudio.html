@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- Google AI Studio. From public sources, late 2026. Written by hand from the structure only.
+     #send becomes the contents of #stop while the AI is writing. -->
+<style>.ProseMirror, .ql-editor, [data-lexical-editor] { white-space: pre-wrap } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden }</style>
+<main>
+<ms-chat-turn><div class="chat-turn-container user"><p>please add</p></div></ms-chat-turn>
+<ms-chat-turn><div class="chat-turn-container model"><ms-thought-chunk>thinking hard</ms-thought-chunk></div></ms-chat-turn><ms-chat-turn><div class="chat-turn-container model"><div role="toolbar"><button>more</button></div><ms-text-chunk><p>Here is
+  <strong>one</strong> way:</p><ul><li>first</li><li><p>second</p></li></ul><ms-code-block><div class="mat-expansion-panel-header"><span>Python</span><button>copy</button></div><pre><code class="language-python"><span class="k">def</span> add(a, b):
+    <span class="k">if</span> a &lt; 1:
+
+        <span class="k">return</span> <span class="s">"x  y"</span>
+    return a + b
+</code></pre></ms-code-block><p>Done.</p></ms-text-chunk></div></ms-chat-turn>
+</main>
+<ms-prompt-box><textarea formcontrolname="promptText" aria-label="x"></textarea><ms-run-button><span id="send"><button class="ms-button-primary">Run</button></span></ms-run-button></ms-prompt-box>
+<template id="stop"><button class="ms-button-primary"><mat-icon fonticon="stop"></mat-icon>Stop</button></template>

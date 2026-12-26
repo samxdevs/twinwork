@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- Kimi. Message box and send button checked on the live page, December 2026. Written by hand from the structure only.
+     #send becomes the contents of #stop while the AI is writing. -->
+<style>.ProseMirror, .ql-editor, [data-lexical-editor] { white-space: pre-wrap } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden }</style>
+<main>
+<div class="chat-content-item-user"><p>please add</p></div>
+<div class="chat-content-item-assistant"><div class="toolcall-rollup"><div class="toolcall-flow">thinking hard</div><div class="toolcall-rollup__tail"><div class="markdown"><p>Here is
+  <strong>one</strong> way:</p><ul><li>first</li><li><p>second</p></li></ul><div class="segment-code"><div class="segment-code-header"><span class="segment-code-lang">python</span><div role="button">Copy</div></div><pre><code class="language-python"><span class="k">def</span> add(a, b):
+    <span class="k">if</span> a &lt; 1:
+
+        <span class="k">return</span> <span class="s">"x  y"</span>
+    return a + b
+</code></pre></div><p>Done.</p></div></div></div></div>
+</main>
+<div data-testid="chat-editor"><div class="chat-input-editor" contenteditable="true" data-lexical-editor="true"><p><br></p></div><span id="send"><div class="send-button-container">^</div></span></div>
+<template id="stop"><div class="send-button-container stop"><svg name="stop"></svg>#</div></template>

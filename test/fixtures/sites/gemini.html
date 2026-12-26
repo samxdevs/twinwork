@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- Gemini. Checked on the live page, December 2026. Written by hand from the structure only.
+     #send becomes the contents of #stop while the AI is writing. -->
+<style>.ProseMirror, .ql-editor, [data-lexical-editor] { white-space: pre-wrap } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden }</style>
+<main>
+<user-query><p>please add</p></user-query>
+<model-response><model-thoughts>thinking hard</model-thoughts><h6 class="cdk-visually-hidden">Gemini said</h6><message-content><div class="markdown"><p>Here is
+  <strong>one</strong> way<source-footnote><sup>1</sup></source-footnote>:</p><ul><li>first</li><li><p>second</p></li></ul><response-element><code-block><div class="code-block"><div class="code-block-decoration"><span>Python</span><div class="buttons"><button aria-label="Copy code">c</button></div></div><pre><code data-test-id="code-content" class="code-container"><span class="k">def</span> add(a, b):
+    <span class="k">if</span> a &lt; 1:
+
+        <span class="k">return</span> <span class="s">"x  y"</span>
+    return a + b</code></pre></div></code-block></response-element><p>Done.</p></div></message-content><message-actions><button>Copy</button></message-actions></model-response>
+</main>
+<div><rich-textarea><div class="ql-editor" contenteditable="true" role="textbox"><p><br></p></div><div class="ql-clipboard" contenteditable="true" tabindex="-1" style="display:none"></div></rich-textarea><div data-test-id="send-button-container"><span id="send"><gem-icon-button class="send-button submit"><button aria-label="Senden">^</button></gem-icon-button></span></div></div>
+<template id="stop"><gem-icon-button class="send-button stop"><button><mat-icon fonticon="stop"></mat-icon></button></gem-icon-button></template>

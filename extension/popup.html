@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>twinwork</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/icon.svg" alt="" width="22" height="22">
+    <h1>twinwork</h1>
+    <span id="project"></span>
+  </header>
+
+  <p id="notice" class="notice" role="alert" hidden></p>
+
+  <section id="connect" hidden>
+    <h2>Connect to your project</h2>
+    <ol>
+      <li>In a terminal, in your project folder, run <code>npx twinwork</code></li>
+      <li>Press <b>Connect</b> in the control panel that opens.</li>
+    </ol>
+  </section>
+
+  <section id="chat" hidden>
+    <label class="row">
+      <span>On the team</span>
+      <input id="on" type="checkbox" role="switch" aria-describedby="doing terms">
+    </label>
+    <p id="doing" class="doing" role="status"></p>
+    <p id="terms" class="small">Many sites’ terms restrict tools like this, even though you press send yourself, so check the site’s terms first.</p>
+  </section>
+
+  <section id="allow" hidden>
+    <p>twinwork hasn’t been set up for <b id="host"></b>. It may work if there’s an AI chat here.</p>
+    <button id="use" type="button">Use twinwork on this site</button>
+  </section>
+
+  <section id="elsewhere" hidden>
+    <p>Open an AI’s website, such as Gemini or ChatGPT. Then click this icon again to put it on the team.</p>
+  </section>
+
+  <footer><a id="panel" href="http://127.0.0.1:4747/">Open the control panel</a></footer>
+  <script src="popup.js"></script>
+</body>
+</html>

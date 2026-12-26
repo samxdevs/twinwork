@@ -1,0 +1,11 @@
+<!doctype html>
+<!-- Qwen. Message box and send button checked on the live page, December 2026. Its code is drawn by Monaco. Written by hand from the structure only.
+     #send becomes the contents of #stop while the AI is writing. -->
+<style>.ProseMirror, .ql-editor, [data-lexical-editor] { white-space: pre-wrap } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden }</style>
+<main>
+<div class="qwen-chat-message-user"><p>please add</p></div>
+<div class="qwen-chat-message-assistant"><div class="qwen-chat-thinking-status-card">thinking hard</div><div class="response-message-content phase-answer"><p>Here is
+  <strong>one</strong> way:</p><ul><li>first</li><li><p>second</p></li></ul><pre class="qwen-markdown-code"><div class="qwen-markdown-code-header"><div>python</div><button>Copy</button></div><div class="monaco-editor"><div class="margin"><div class="line-numbers">1</div></div><div class="view-lines"><div class="view-line" style="top:40px"><span><span></span></span></div><div class="view-line" style="top:60px"><span><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;return&nbsp;"x&nbsp;&nbsp;y"</span></span></div><div class="view-line" style="top:80px"><span><span>&nbsp;&nbsp;&nbsp;&nbsp;return&nbsp;a&nbsp;+&nbsp;b</span></span></div><div class="view-line" style="top:0px"><span><span>def&nbsp;add(a,&nbsp;b):</span></span></div><div class="view-line" style="top:20px"><span><span>&nbsp;&nbsp;&nbsp;&nbsp;if&nbsp;a&nbsp;&lt;&nbsp;1:</span></span></div></div></div></pre><p>Done.</p></div><div class="response-message-footer">AI can be wrong</div></div>
+</main>
+<div><textarea class="message-input-textarea"></textarea><div><div role="button">Mode</div><span id="send"><button class="send-button">^</button></span></div></div>
+<template id="stop"><button class="stop-button">#</button></template>

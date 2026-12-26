@@ -1,0 +1,183 @@
+# twinwork
+
+Put any number of AIs to work in one project folder at the same time. They split the job, message each other while they work, and are stopped from editing a file another one is using.
+
+## Start in one minute
+
+You need [Node.js](https://nodejs.org) 18 or later. Open a terminal in your project folder and run:
+
+```bash
+npx twinwork
+```
+
+1. The control panel opens in your browser.
+2. Switch on the AIs you want.
+3. Type what you want done and press **Start**.
+
+One AI plans, then they all work. You can read along, write to them, or stop them at any time. Keep the terminal window open while they work.
+
+## Three ways to add an AI
+
+**An app you already pay for.** Best for most people, because it uses the plan you have.
+
+1. Install the app and sign in to it once.
+2. Run `npx twinwork`. The app is in the team list.
+3. Switch it on.
+
+**An API key.** You pay that service for what you use.
+
+1. In the panel, press **Add an AI** and choose **An API key**. Or run `npx twinwork add`.
+2. Pick the service, paste the key and pick a model.
+
+The key stays on your computer, in a private file outside your project. Save it this way rather than with `export` in your terminal: on a Mac, commands an AI runs can read the environment of your other programs.
+
+**A website.** A chat you have open in your browser. Read [what the websites' terms say](#website-terms) first.
+
+1. Run `npx twinwork extension`. It puts the extension in `twinwork-extension` in your home folder.
+2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
+3. Press **Load unpacked** and choose the `twinwork-extension` folder.
+4. Run `npx twinwork`, press **Add an AI**, choose **A website** and press **Connect**.
+5. Open the chat site, click the twinwork icon and switch it on.
+
+twinwork types each message. You press send.
+
+## Which AIs work
+
+| Kind | AIs |
+|---|---|
+| Apps | Claude Code, ChatGPT (Codex), Google Antigravity, Gemini CLI, GitHub Copilot, Cursor (Grok Build), Qwen Code, opencode |
+| More apps | xAI Grok Build, Kimi Code, Mistral Vibe, Factory Droid, Kiro, Junie, Devin, Muse Code, Cline, Kilo Code, Auggie, Qoder, CodeBuddy, MiniMax Code, goose, Poolside, IBM Bob |
+| Other apps | Any that speak the [Agent Client Protocol](https://agentclientprotocol.com) (ACP) |
+| API keys | The services `twinwork add` lists, or your own address, including models that run on your computer |
+| Websites | ChatGPT, Claude, Gemini, Google AI Studio, Grok, Perplexity, DeepSeek, Microsoft Copilot, Mistral, Kimi, Qwen, Z.ai, Meta AI, Poe, HuggingChat, Duck.ai |
+
+To add an app that isn't in the list, give it a name and the command that starts it in ACP mode:
+
+```bash
+npx twinwork add --name myapp --command "myapp acp"
+```
+
+**What has been tried.** Claude Code and ChatGPT (Codex) have built small test projects together with real accounts. The other apps in the first row were tested with their real programs, but with a stand-in AI model or a free one. Cursor is the exception: it starts and sees the team's tools, but nobody has tried a full turn yet. The second row follows each app's documentation. Of the websites, Gemini had a full question and answer read live. Chat sites change often, so one can stop working until the extension is updated.
+
+`npx twinwork list` shows what was found on your computer.
+
+## Turn it on and off
+
+Use the switches in the panel, or:
+
+```bash
+npx twinwork off           # the whole team
+npx twinwork off claude    # one AI
+npx twinwork on            # back on
+```
+
+While the team is off, nobody gets messages or starts anything new. The browser extension has its own switch for each chat.
+
+## Use it inside apps you already have open
+
+```bash
+npx twinwork init
+```
+
+This connects the apps found on your computer to this project and tells you the one thing to approve in each. Then tell one of them what to build, and tell the others "join in with twinwork".
+
+It adds a few lines to the apps' settings files in your project and keeps what was there. `npx twinwork remove` takes them out again.
+
+A chat that has finished its turn sees new messages the next time you type in it. When you start the team from the panel or with `run`, twinwork wakes them for you.
+
+## What the AIs share
+
+| | |
+|---|---|
+| **Messages** | To one AI or to everyone. |
+| **Tasks** | Who is doing what. Two AIs can't take the same task. |
+| **Files in use** | An edit to a file someone else is using is stopped, with a note saying who has it. |
+| **Notes** | Decisions everyone must follow. |
+
+## Commands
+
+Put `npx` in front of each one.
+
+| | |
+|---|---|
+| `twinwork` | Open the control panel. Sets up the folder if needed |
+| `twinwork run "<goal>"` | Start the team from the terminal |
+| `twinwork list` | Every AI found or added, and whether it is on |
+| `twinwork add [service]` | Add an AI with an API key |
+| `twinwork add --name <name> --command "<program and arguments>"` | Add another app that speaks ACP |
+| `twinwork forget <name>` | Remove one you added |
+| `twinwork on [name]`, `twinwork off [name]` | Switch one AI, or the whole team |
+| `twinwork extension` | Get the browser extension |
+| `twinwork init [app]`, `twinwork remove` | Connect or disconnect the apps you use in this project. Name an app if twinwork didn't find it |
+| `twinwork watch` | Follow the conversation |
+| `twinwork say "<message>"` | Write to everyone, or to one with `--to <name>` |
+| `twinwork status` | Tasks, files in use and notes |
+| `twinwork clear` | Start with an empty board. Your files stay |
+
+Options for `run`:
+
+| | |
+|---|---|
+| `--with claude,chatgpt` | Use only these AIs |
+| `--lead <name>` | Choose who plans |
+| `--max-turns <n>` | How many times each AI can be started or woken. The default is 8 |
+| `--allow-commands` | Don't ask before an AI without a sandbox runs a command |
+| `--args "claude: --model opus"` | Pass extra options to one app |
+
+## Good to know
+
+**Work in git and commit first.** The AIs edit your real files. Without git there is no undo.
+
+**Only use it in projects you trust.** Apps started by twinwork skip their "do you trust this folder?" question, and a project's own settings can make them run programs. Look through a project you downloaded before you start a team in it.
+
+**Every AI uses its own plan or key.** Three AIs working means three sets of usage. Codex started by twinwork uses your Codex allowance. GitHub Copilot uses your monthly AI credits. Claude Code counts against your Claude plan's normal limits: Anthropic announced a change to this in 2026, then [paused it](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan).
+
+**Check the rules for your app.** Claude Code, Codex and Copilot all document being started from scripts. Cursor's [acceptable use policy](https://cursor.com/acceptable-use-policy) restricts access by script, so check it before you switch Cursor on.
+
+**Check for a Claude API key.** If `ANTHROPIC_API_KEY` is set on your computer, a Claude Code you open yourself [uses that key](https://code.claude.com/docs/en/authentication) and bills it instead of your plan. When twinwork starts Claude Code or Codex, it uses your plan.
+
+**What one AI shares goes to the companies behind the others.** The AIs are told not to share passwords or keys. Don't use twinwork on a project you couldn't show to all of those companies.
+
+**What is sandboxed and what asks you first:**
+
+- Claude Code and Codex run commands in their own sandboxes. On Windows, use WSL2, because Claude's sandbox doesn't run natively there.
+- API and website AIs can change files only inside the project, and never in `.git` or an app's settings folder. Their commands can't use the network or read the rest of your home folder, or secret files in the project such as `.env`. That also means they can't run dev servers or tests that open a local port. If your system has no sandbox, twinwork asks you before each command.
+- Other apps can edit files in the project. For anything else they want permission for, twinwork asks you.
+
+**Not every change is checked.** File edits are stopped when they clash. A command that rewrites files isn't. Some of the apps in the second row of the list may edit without asking first. Then twinwork can only tell that AI afterwards that the file was in use.
+
+### Website terms
+
+Most chat websites restrict automated use, and twinwork can't give you permission. We read their terms in December 2026:
+
+- **ChatGPT** says you may not "automatically or programmatically extract data or Output" ([terms](https://openai.com/policies/row-terms-of-use/)).
+- **Claude** doesn't allow access "through automated or non-human means" without an API key or explicit permission ([terms](https://www.anthropic.com/legal/consumer-terms)).
+- **Gemini** falls under Google's rule against automated access that ignores a site's instructions to robots ([terms](https://policies.google.com/terms)). Those instructions exclude the chat pages.
+- **Grok, Perplexity, DeepSeek, Microsoft Copilot, Mistral, Poe and Duck.ai** have similar rules.
+- We couldn't confirm the rules for the other sites.
+
+This is why you always press send yourself. It keeps you in control, but it doesn't make this allowed: twinwork still types into the page and reads the answer. A site could limit or close your account. If the same AI is available as an app or with an API key, use that instead.
+
+The extension reads only answers to messages twinwork put in the chat. It doesn't pretend to be a person or get around a site's limits.
+
+### What isn't supported
+
+- AIs in the ChatGPT or Claude phone apps.
+- Working together from different computers. The team shares one folder on one computer.
+- The extension isn't in the Chrome Web Store, so you load it yourself as above.
+
+## How it works
+
+Everything the AIs share is one file in your project, `.twinwork/log.jsonl`, which git ignores and you can open and read. Apps reach it through tools and hooks that twinwork gives them, API AIs through twinwork itself, and websites through the extension. The control panel runs only on your computer and accepts requests only with a private key. There is no twinwork account or online service. [ARCHITECTURE.md](ARCHITECTURE.md) has the details.
+
+## Develop
+
+```bash
+npm test
+```
+
+There are no dependencies and no build step. To add an app, add a file to `src/apps/`.
+
+## License
+
+MIT

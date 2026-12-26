@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- Z.ai. Message box and send button checked on the live page, December 2026. Written by hand from the structure only.
+     #send becomes the contents of #stop while the AI is writing. -->
+<style>.ProseMirror, .ql-editor, [data-lexical-editor] { white-space: pre-wrap } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden }</style>
+<main>
+<div id="message-1" class="user-message"><div class="chat-user"><p>please add</p></div></div>
+<div id="message-2"><div class="chat-assistant"><div class="thinking-chain-container">thinking hard</div><div class="chat-markdown"><p>Here is
+  <strong>one</strong> way:</p><ul><li>first</li><li><p>second</p></li></ul><div dir="ltr"><div><span>python</span><button class="copy-code-button">Copy</button></div><div><div class="app-code"><pre class="app-code-pre"><code><span class="line">def add(a, b):</span>
+<span class="line">    if a &lt; 1:</span>
+<span class="line"></span>
+<span class="line">        return "x  y"</span>
+<span class="line">    return a + b</span></code></pre></div></div></div><p>Done.</p></div></div><button class="copy-response-button">Copy</button></div>
+</main>
+<form><textarea id="chat-input"></textarea><button type="button">+</button><span id="send"><button type="submit" id="send-message-button" class="disabled:x bg-disabled">^</button></span></form>
+<template id="stop"><button type="button"><span class="rounded-xs"></span>#</button></template>

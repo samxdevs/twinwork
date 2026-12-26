@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- ChatGPT, late 2026. Written by hand from the structure only.
+     #send becomes the contents of #stop while the AI is writing. -->
+<style>.ProseMirror, .ql-editor, [data-lexical-editor] { white-space: pre-wrap } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden }</style>
+<main>
+<div data-turn-key="1"><div data-message-author-role="user"><p>please add</p></div></div>
+<div data-turn-key="1"><div data-message-author-role="assistant"><button aria-expanded="false">Thought for 4s</button><div class="markdown" data-markdown-text-style="assistant-message"><p>Here is
+  <strong>one</strong> way:</p><ul><li>first</li><li><p>second</p></li></ul><div data-client-defined-widget="code_block" data-chatgpt-copy-code="def add(a, b):
+    if a &lt; 1:
+
+        return &quot;x  y&quot;
+    return a + b"><div data-markdown-copy="exclude"><span>python</span><button>Copy</button></div><pre>only drawn in part</pre></div><p>Done.</p></div></div><button>Copy</button></div>
+</main>
+<form data-chatgpt-composer><div class="ProseMirror" contenteditable="true" role="textbox"><p><br></p></div><button type="button" aria-label="Add">+</button><span id="send"><button type="submit" aria-label="보내기">^</button></span></form>
+<template id="stop"><button type="button" aria-label="Stop"><svg><path d="M4.5 5.75C4.5 5.05964"/></svg></button></template>

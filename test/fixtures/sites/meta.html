@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- Meta AI. From public sources, late 2026. Written by hand from the structure only.
+     #send becomes the contents of #stop while the AI is writing. -->
+<style>.ProseMirror, .ql-editor, [data-lexical-editor] { white-space: pre-wrap } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden }</style>
+<main>
+<div data-message-role="user"><div data-testid="user-message"><p>please add</p></div></div>
+<div data-message-role="assistant"><div data-testid="assistant-message" data-streaming-state="COMPLETE"><div data-testid="thinking-status">Show thinking</div><p>Here is
+  <strong>one</strong> way:</p><ul><li>first</li><li><p>second</p></li></ul><div data-server-code-block><div><div>python</div><button>Copy</button></div><pre><code class="language-python"><span class="k">def</span> add(a, b):
+    <span class="k">if</span> a &lt; 1:
+
+        <span class="k">return</span> <span class="s">"x  y"</span>
+    return a + b
+</code></pre></div><p>Done.</p><div data-testid="sources-pill">3 sources</div></div></div>
+</main>
+<div><textarea data-testid="composer-input" style="display:none"></textarea><div data-testid="composer-input" contenteditable="true" data-lexical-editor="true"><p><br></p></div><span id="send"><button data-testid="composer-send-button">^</button></span></div>
+<template id="stop"><button data-testid="composer-stop-button">#</button></template>

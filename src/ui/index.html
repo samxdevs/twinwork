@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>twinwork</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <svg hidden>
+    <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 2.5v11M2.5 8h11"/></symbol>
+    <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9"/></symbol>
+    <symbol id="i-done" viewBox="0 0 16 16"><path d="m3 8.5 3.5 3.5L13 4.5"/></symbol>
+    <symbol id="i-doing" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path class="solid" d="M8 2.5a5.5 5.5 0 0 1 0 11z"/></symbol>
+    <symbol id="i-todo" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/></symbol>
+    <symbol id="i-blocked" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></symbol>
+  </svg>
+
+  <noscript><p class="gate">The twinwork panel needs JavaScript. Turn it on for 127.0.0.1 and reload.</p></noscript>
+
+  <!-- Shown instead of everything else when the page has no key, or an old one. -->
+  <main id="gate" class="gate" hidden>
+    <img src="icon.svg" alt="" width="44" height="44">
+    <h1 id="gate-title"></h1>
+    <p id="gate-text"></p>
+    <ol>
+      <li>Open a terminal in your project folder.</li>
+      <li>Run <code>npx twinwork</code></li>
+      <li>This page opens by itself. If it doesn't, open the whole address it prints, up to the last character.</li>
+    </ol>
+    <p class="small">The address ends in a key. It stops other pages and programs from starting AIs on your computer, so don't share it.</p>
+  </main>
+
+  <div id="app" class="app" data-tab="talk" data-view="talk" hidden>
+    <svg id="wires" class="wires" aria-hidden="true"></svg>
+
+    <header class="top">
+      <img src="icon.svg" alt="" width="30" height="30">
+      <div class="where">
+        <h1>twinwork</h1>
+        <p id="where"></p>
+      </div>
+      <label class="master"><span id="master-label"></span><button id="master" class="switch" type="button" role="switch" aria-checked="true" aria-label="Whole team"></button></label>
+    </header>
+
+    <section class="team" aria-labelledby="team-title">
+      <div class="head"><h2 id="team-title">Team</h2><p id="team-count"></p></div>
+      <p id="team-error" class="error" role="alert" hidden></p>
+      <ul id="team-list" class="ais"></ul>
+      <button id="add-open" class="add-open" type="button"><svg><use href="#i-plus"/></svg>Add an AI</button>
+    </section>
+
+    <main class="talk">
+      <div id="goal" class="goal" hidden>
+        <div>
+          <h2 id="goal-label"></h2>
+          <p id="goal-text"></p>
+        </div>
+        <button id="stop" class="button" type="button">Stop</button>
+        <button id="again" class="button" type="button"></button>
+        <p id="goal-error" class="error" role="alert" hidden></p>
+      </div>
+
+      <div id="stage" class="stage">
+        <p id="wait" class="wait" role="status">Connecting to twinwork…</p>
+
+        <section id="view-talk" aria-label="Conversation" hidden>
+          <div id="scroll" class="scroll" tabindex="0" role="log" aria-label="Messages">
+            <ol id="intro" class="log intro">
+              <li class="m"><p class="who"><b>twinwork</b></p><p class="text">Switch on the AIs you want on the team. Each one uses the plan or key you already have.</p></li>
+              <li class="m"><p class="text">Give them one goal. One of them plans, then they split it up and all work at the same time.</p></li>
+              <li class="m"><p class="text">They write to each other here. Read along, join in, or stop them whenever you like.</p></li>
+            </ol>
+            <ol id="log" class="log"></ol>
+          </div>
+          <button id="newer" class="newer" type="button" hidden><svg><use href="#i-down"/></svg><span id="newer-text"></span></button>
+        </section>
+
+        <section id="view-add" class="adding" aria-labelledby="add-title" hidden>
+          <div class="adding-head">
+            <h2 id="add-title" tabindex="-1">Add an AI</h2>
+            <button id="add-close" class="button" type="button">Done</button>
+          </div>
+          <div class="ways" role="tablist" aria-label="Ways to add an AI">
+            <button id="way-app" type="button" role="tab" aria-controls="panel-app" aria-selected="true"><b>An app you pay for</b><span>Uses the plan you already have</span></button>
+            <button id="way-key" type="button" role="tab" aria-controls="panel-key" aria-selected="false" tabindex="-1"><b>An API key</b><span>Any model from any service</span></button>
+            <button id="way-web" type="button" role="tab" aria-controls="panel-web" aria-selected="false" tabindex="-1"><b>A website</b><span>A chat open in your browser</span></button>
+          </div>
+
+          <div id="panel-app" class="panel" role="tabpanel" aria-labelledby="way-app">
+            <p id="apps-found"></p>
+            <section aria-labelledby="apps-title">
+              <h3 id="apps-title">Not on this computer yet</h3>
+              <ul id="apps" class="apps"></ul>
+              <p class="row"><button id="apps-check" class="button" type="button">Look again</button><span id="apps-checked" role="status">Install one, sign in to it once, then look again.</span></p>
+            </section>
+            <section>
+              <h3>Already have one open in its own window?</h3>
+              <p>Connect this project and that chat joins the team too. This adds a few lines to the project's settings files and keeps everything already in them.</p>
+              <p class="row"><button id="connect" class="button" type="button">Connect open apps</button></p>
+              <div id="connected" role="status"></div>
+              <p id="connect-error" class="error" role="alert" hidden></p>
+            </section>
+          </div>
+
+          <form id="panel-key" class="panel" role="tabpanel" aria-labelledby="way-key" autocomplete="off" hidden>
+            <p id="key-added" class="added" role="status" hidden></p>
+            <div class="field">
+              <label for="service">Service</label>
+              <select id="service"></select>
+            </div>
+            <div class="field" id="address-field" hidden>
+              <label for="address">Address</label>
+              <input id="address" type="url" autocomplete="off" spellcheck="false" placeholder="http://localhost:8000/v1" aria-describedby="address-hint">
+              <p id="address-hint" class="hint">Where the service listens. It usually ends in /v1.</p>
+            </div>
+            <div class="field" id="key-field">
+              <label for="key" id="key-label">API key</label>
+              <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" aria-describedby="key-hint">
+              <p id="key-hint" class="hint"><a id="key-link" target="_blank" rel="noopener noreferrer"></a> It's kept on this computer, outside the project, and never shown again.</p>
+            </div>
+            <div class="field">
+              <label for="model">Model</label>
+              <input id="model" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="models" aria-autocomplete="list" aria-describedby="model-hint">
+              <ul id="models" class="models" role="listbox" aria-label="Models" hidden></ul>
+              <p id="model-hint" class="hint" role="status"></p>
+            </div>
+            <div class="field">
+              <label for="ai-name">Name on the team <span class="optional">(optional)</span></label>
+              <input id="ai-name" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" aria-describedby="name-hint">
+              <p id="name-hint" class="hint">What the others call it. Small letters, numbers, - and _.</p>
+            </div>
+            <p id="key-error" class="error" role="alert" hidden></p>
+            <button id="key-save" class="button solid" type="submit">Add to the team</button>
+          </form>
+
+          <div id="panel-web" class="panel" role="tabpanel" aria-labelledby="way-web" hidden>
+            <ol class="steps">
+              <li>
+                <h3>Install the twinwork extension</h3>
+                <p id="ext-state" class="found" role="status"></p>
+                <div id="ext-how">
+                  <p class="row"><button id="ext-get" class="button" type="button">Put it in my home folder</button></p>
+                  <p id="ext-error" class="error" role="alert" hidden></p>
+                  <ol id="ext-steps" hidden>
+                    <li>In Chrome, Edge or Brave, open a new tab at <code>chrome://extensions</code> <button class="link" type="button" data-copy="chrome://extensions">Copy</button></li>
+                    <li>Turn on Developer mode.</li>
+                    <li>Press Load unpacked and choose this folder: <code id="ext-folder"></code> <button id="ext-copy" class="link" type="button">Copy</button></li>
+                    <li>Come back here and <button id="ext-reload" class="link" type="button">reload this page</button>.</li>
+                  </ol>
+                </div>
+              </li>
+              <li>
+                <h3>Connect it to this project</h3>
+                <p>The extension can then add chats to this team. It can't do anything else here.</p>
+                <p class="row"><button id="pair" class="button" type="button">Connect</button><span id="pair-state" class="found" role="status"></span></p>
+                <p id="pair-error" class="error" role="alert" hidden></p>
+              </li>
+              <li>
+                <h3>Switch it on in a chat</h3>
+                <p>Open Gemini, DeepSeek, Kimi or another chat site, click the twinwork icon in the toolbar and switch it on. The chat then shows up in the team.</p>
+                <p>twinwork types the messages. You always press send yourself.</p>
+              </li>
+            </ol>
+          </div>
+        </section>
+      </div>
+
+      <!-- Whatever needs the person, on every tab. -->
+      <div class="dock">
+        <section id="ask" class="ask" aria-labelledby="ask-title" hidden>
+          <div class="ask-head">
+            <h2 id="ask-title" tabindex="-1"></h2>
+            <p id="ask-more" hidden><span id="ask-count"></span> <button id="ask-next" class="link" type="button">Next</button></p>
+          </div>
+          <pre id="ask-detail" tabindex="0" role="group" aria-label="Exactly what it wants to do"></pre>
+          <p id="ask-long" hidden></p>
+          <div class="row">
+            <button id="ask-yes" class="button solid" type="button" aria-describedby="ask-title ask-detail">Allow</button>
+            <button id="ask-no" class="button" type="button" aria-describedby="ask-title ask-detail">Don't allow</button>
+          </div>
+          <p id="ask-error" class="error" role="alert" hidden></p>
+        </section>
+        <div id="paused" class="notice" hidden>
+          <p><b>The team is paused.</b> Nobody works or gets messages until you switch it back on.</p>
+          <button id="resume" class="button" type="button">Switch back on</button>
+        </div>
+        <div id="offline" class="notice" hidden>
+          <p><b>Lost touch with twinwork.</b> <span id="offline-text"></span></p>
+          <button id="retry" class="button" type="button">Try now</button>
+        </div>
+      </div>
+
+      <!-- The box at the end of every wire: the goal before a start, messages after. -->
+      <form id="aim" class="aim" autocomplete="off" hidden>
+        <div class="aim-head">
+          <h2 id="aim-title"><label for="draft">What should the team work on?</label></h2>
+          <button id="aim-cancel" class="link" type="button" hidden>Cancel</button>
+        </div>
+        <div id="aim-box" class="box">
+          <textarea id="draft" rows="3" aria-describedby="aim-who" placeholder="For example: add a settings page with dark mode, and tests for it"></textarea>
+          <div class="aim-row">
+            <label class="pick"><span>Who plans</span><select id="lead"><option value="">Automatic</option></select></label>
+            <button id="start" class="button solid" type="submit">Start</button>
+          </div>
+        </div>
+        <p id="aim-error" class="error" role="alert" hidden></p>
+        <p id="aim-who" class="small"></p>
+        <p id="aim-git" class="small" hidden><b>This folder isn't in git, so there's no undo.</b> The AIs edit your real files. Make a copy first, or run <code>git init</code> and commit.</p>
+      </form>
+
+      <section id="first" class="aim" aria-labelledby="first-title" hidden>
+        <h2 id="first-title">Add your first AI</h2>
+        <p class="small">twinwork didn't find one on this computer. Start with any of these. With two or more, they can split the work.</p>
+        <ul class="choices">
+          <li><button type="button" data-way="app"><b>An app you pay for</b><span>Claude, ChatGPT, Gemini, Copilot and others, on the plan you already have</span></button></li>
+          <li><button type="button" data-way="key"><b>An API key</b><span>Any model from any service, or one that runs on this computer</span></button></li>
+          <li><button type="button" data-way="web"><b>A website</b><span>A chat open in your browser, free ones too</span></button></li>
+        </ul>
+      </section>
+
+      <form id="composer" class="composer" autocomplete="off" hidden>
+        <div id="say-box" class="box">
+          <label class="pick"><span>Write to</span><select id="to"><option value="">everyone</option></select></label>
+          <textarea id="say" rows="1" aria-label="Message" aria-describedby="say-hint"></textarea>
+          <button id="send" class="button solid" type="submit">Send</button>
+        </div>
+        <p id="say-error" class="error" role="alert" hidden></p>
+        <p id="say-hint" class="unseen">Enter sends. Shift and Enter starts a new line.</p>
+      </form>
+    </main>
+
+    <aside class="board" aria-label="Board">
+      <section aria-labelledby="tasks-title">
+        <div class="head"><h2 id="tasks-title">Tasks</h2><p id="tasks-count"></p></div>
+        <div id="strip" class="strip" aria-hidden="true"></div>
+        <p id="tasks-none" class="empty">When the AIs split the goal into tasks, you'll see here who does what.</p>
+        <div id="tasks"></div>
+      </section>
+      <section id="files-section" aria-labelledby="files-title" hidden>
+        <div class="head"><h2 id="files-title">Files in use</h2></div>
+        <ul id="files" class="files"></ul>
+      </section>
+      <section id="notes-section" aria-labelledby="notes-title" hidden>
+        <div class="head"><h2 id="notes-title">Shared notes</h2></div>
+        <ul id="notes" class="notes"></ul>
+      </section>
+      <div id="clear-area" class="clear" hidden>
+        <button id="clear" class="link" type="button">Clear the board</button>
+        <div id="clear-sure" hidden>
+          <p>This removes the conversation, tasks and notes. Your files stay as they are.</p>
+          <p class="row"><button id="clear-yes" class="button" type="button">Clear</button><button id="clear-no" class="link" type="button">Keep</button></p>
+        </div>
+        <p id="clear-error" class="error" role="alert" hidden></p>
+      </div>
+    </aside>
+
+    <nav class="tabs" aria-label="Parts of the panel">
+      <button type="button" data-go="talk"><b>Talk</b><span id="tab-talk"></span></button>
+      <button type="button" data-go="team"><b>Team</b><span id="tab-team"></span></button>
+      <button type="button" data-go="board"><b>Board</b><span id="tab-board"></span></button>
+    </nav>
+  </div>
+
+  <p id="hear" class="unseen" role="status"></p>
+  <p id="hear-now" class="unseen" role="alert"></p>
+</body>
+</html>

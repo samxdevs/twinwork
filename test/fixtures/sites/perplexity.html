@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- Perplexity. Message box and send button checked on the live page, December 2026. Written by hand from the structure only.
+     #send becomes the contents of #stop while the AI is writing. -->
+<style>.ProseMirror, .ql-editor, [data-lexical-editor] { white-space: pre-wrap } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden }</style>
+<main>
+<div data-workflow-entry="0"><div data-message-bubble="right"><p>please add</p></div></div>
+<div data-workflow-final-text><div data-renderer="lm"><p>Here is
+  <strong>one</strong> way<span class="citation-nbsp">&nbsp;</span><a data-pplx-citation>site +1</a>:</p><ul><li>first</li><li><p>second</p></li></ul><pre><figure><figcaption>python<button>Wrap</button><button>Copy</button></figcaption><code><span class="k">def</span> add(a, b):
+    <span class="k">if</span> a &lt; 1:
+
+        <span class="k">return</span> <span class="s">"x  y"</span>
+    return a + b</code></figure></pre><p>Done.</p></div><div data-workflow-text-footer><button>Share</button></div></div><div data-testid="follow-up-list">What about subtraction?</div>
+</main>
+<div><div contenteditable="true" role="textbox" data-lexical-editor="true"><p><br></p></div><div><button type="button" aria-label="Add">+</button><span id="send"><button type="button" aria-label="Submit">^</button></span></div></div>
+<template id="stop"><button type="button" aria-label="Stop"><svg><rect width="8" height="8"/></svg></button></template>

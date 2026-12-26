@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- Claude, late 2026. Written by hand from the structure only.
+     #send becomes the contents of #stop while the AI is writing. -->
+<style>.ProseMirror, .ql-editor, [data-lexical-editor] { white-space: pre-wrap } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden }</style>
+<main>
+<div data-testid="user-message"><p>please add</p></div>
+<div data-testid="assistant-message" data-is-streaming="false"><div data-cds="TurnStatus">Thought about it</div><div data-perf-reply-text><p>Here is
+  <strong>one</strong> way:</p><ul><li>first</li><li><p>second</p></li></ul><div data-not-prose><div role="group"><button>Copy</button><div data-find-omitted>python</div><pre><code class="language-python"><span class="k">def</span> add(a, b):
+    <span class="k">if</span> a &lt; 1:
+
+        <span class="k">return</span> <span class="s">"x  y"</span>
+    return a + b
+</code></pre></div></div><p>Done.</p></div></div>
+</main>
+<div><div data-testid="chat-input" class="ProseMirror" contenteditable="true"><p><br></p></div><div><button aria-label="Model">x</button><span id="send"><button data-testid="chat-input-send">^</button></span></div></div>
+<template id="stop"><button data-testid="chat-input-stop">#</button></template>

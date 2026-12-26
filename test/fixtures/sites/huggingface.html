@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- HuggingChat. From its own source code and the live page, December 2026. Written by hand from the structure only.
+     #send becomes the contents of #stop while the AI is writing. -->
+<style>.ProseMirror, .ql-editor, [data-lexical-editor] { white-space: pre-wrap } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden }</style>
+<main>
+<div data-message-type="user"><p>please add</p></div>
+<div data-message-role="assistant"><div data-exclude-from-copy>thinking hard</div><div class="prose"><p>Here is
+  <strong>one</strong> way:</p><ul><li>first</li><li><p>second</p></li></ul><div class="group"><div><button title="Copy">c</button></div><pre><code class="language-python"><span class="k">def</span> add(a, b):
+    <span class="k">if</span> a &lt; 1:
+
+        <span class="k">return</span> <span class="s">"x  y"</span>
+    return a + b
+</code></pre></div><p>Done.</p></div></div>
+</main>
+<form><textarea role="combobox"></textarea><button type="button" aria-label="Start voice recording">o</button><span id="send"><button type="submit" name="submit">^</button></span></form>
+<template id="stop"><button type="button" class="btn stop-generating-btn">#</button></template>

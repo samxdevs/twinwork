@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- Grok. Message box and send button checked on the live page, December 2026. Written by hand from the structure only.
+     #send becomes the contents of #stop while the AI is writing. -->
+<style>.ProseMirror, .ql-editor, [data-lexical-editor] { white-space: pre-wrap } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden }</style>
+<main>
+<div data-user-message-row><div data-testid="user-message"><p>please add</p></div></div>
+<div><div data-testid="assistant-message"><div data-markdown-row><p>Here is
+  <strong>one</strong> way:</p><ul><li>first</li><li><p>second</p></li></ul><div data-markdown-code><div><span>python</span><button>Copy</button></div><pre><code class="language-python"><span class="k">def</span> add(a, b):
+    <span class="k">if</span> a &lt; 1:
+
+        <span class="k">return</span> <span class="s">"x  y"</span>
+    return a + b
+</code></pre></div><p>Done.</p></div></div><div role="toolbar" data-testid="response-footer-actions"><button>Copy</button></div></div>
+</main>
+<form data-composer><div class="tiptap ProseMirror" contenteditable="true" role="textbox"><p><br></p></div><button type="button" data-testid="attach-button">+</button><span id="send"><button type="submit" data-composer-action="send" data-testid="chat-submit">^</button></span></form>
+<template id="stop"><button type="button" data-testid="composer-stop">#</button></template>

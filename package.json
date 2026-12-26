@@ -1,0 +1,15 @@
+{
+  "name": "twinwork",
+  "version": "0.2.0",
+  "description": "Put any AIs on one project at the same time: apps you pay for, API keys and chat websites. They talk live and split the work.",
+  "type": "module",
+  "bin": { "twinwork": "src/cli.js" },
+  "files": ["src", "extension", "ARCHITECTURE.md", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "keywords": ["ai", "agents", "claude", "chatgpt", "codex", "gemini", "copilot", "claude-code", "mcp", "multi-agent", "pair-programming"],
+  "repository": { "type": "git", "url": "git+https://github.com/samxdevs/twinwork.git" },
+  "homepage": "https://github.com/samxdevs/twinwork#readme",
+  "bugs": "https://github.com/samxdevs/twinwork/issues",
+  "license": "MIT"
+}

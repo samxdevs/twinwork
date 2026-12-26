@@ -1,0 +1,12 @@
+<!doctype html>
+<!-- Duck.ai. Message box, send and stop buttons checked on the live page, December 2026; the answer is from public sources. Written by hand from the structure only.
+     #send becomes the contents of #stop while the AI is writing. -->
+<style>.ProseMirror, .ql-editor, [data-lexical-editor] { white-space: pre-wrap } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden }</style>
+<main>
+<div data-testid="user-message"><p>please add</p></div>
+<div data-activeresponse="true"><div>GPT</div><div><p>Here is
+  <strong>one</strong> way:</p><ul><li>first</li><li><p>second</p></li></ul><div data-streamdown="code-block"><div data-streamdown="code-block-header"><span>python</span></div><button data-streamdown="code-block-copy-button">c</button><pre><code><span style="display:block">def add(a, b):</span><span style="display:block">    if a &lt; 1:</span><span style="display:block">
+</span><span style="display:block">        return "x  y"</span><span style="display:block">    return a + b</span></code></pre></div><p>Done.</p><div data-message-actions><button>Copy</button></div></div></div>
+</main>
+<div data-testid="duckai-chat-input"><form><textarea name="user-prompt"></textarea><button type="button" aria-label="Cancel dictation">x</button><span id="send"><button type="submit">^</button><button type="button" aria-label="Stop generating" disabled>#</button></span></form></div>
+<template id="stop"><button type="submit" disabled>^</button><button type="button" aria-label="Stop generating">#</button></template>

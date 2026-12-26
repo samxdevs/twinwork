@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- DeepSeek. From public sources, late 2026. Written by hand from the structure only.
+     #send becomes the contents of #stop while the AI is writing. -->
+<style>.ProseMirror, .ql-editor, [data-lexical-editor] { white-space: pre-wrap } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden }</style>
+<main>
+<div class="ds-message"><p>please add</p></div>
+<div class="ds-message"><div class="ds-think-content"><div class="ds-markdown">thinking hard</div></div><div class="ds-assistant-message-main-content ds-markdown"><p>Here is
+  <strong>one</strong> way<span class="ds-markdown-cite">1</span>:</p><ul><li>first</li><li><p>second</p></li></ul><div class="md-code-block"><div class="md-code-block-banner"><span>python</span><div role="button">Copy</div></div><pre><span class="k">def</span> add(a, b):
+    <span class="k">if</span> a &lt; 1:
+
+        <span class="k">return</span> <span class="s">"x  y"</span>
+    return a + b
+</pre></div><p>Done.</p></div></div>
+</main>
+<div><textarea name="search" class="ds-scroll-area"></textarea><div><div role="button" class="ds-button">DeepThink</div><span id="send"><div role="button" class="ds-button ds-button--primary ds-button--circle"><svg><path d="M8.3125 0.98"/></svg></div></span></div></div>
+<template id="stop"><div role="button" class="ds-button ds-button--primary ds-button--circle"><svg><path d="M2 4.88C2 3.68"/></svg></div></template>

@@ -1,0 +1,193 @@
+// `twinwork run "goal"`: a team of AIs on one goal. One AI plans. The others
+// start when there is something for them, so nobody burns their plan waiting,
+// and anyone is woken again when a message or a task needs them.
+import fs from 'node:fs';
+import path from 'node:path';
+import { inbox, status } from './format.js';
+import { Store } from './store.js';
+
+const POLL_MS = 300;
+// A website AI may be waiting for the person to press send, and they may have gone home.
+const WEB_PATIENCE_MS = 10 * 60_000;
+
+const teamList = (team) => team.map((t) => `- ${t.name}: ${t.label}${t.note ? `. ${t.note}` : ''}`).join('\n');
+
+const lead = (goal, team) => `The user wants this done:
+
+${goal}
+
+${team.length ? `Your team:\n${teamList(team)}
+
+You are planning. Look at the project, then split the work with add_tasks into tasks that touch different files, and suggest an owner for each so everyone gets a fair share. Put anything two of you rely on, such as an API shape, in share_note before you add the tasks: teammates start as soon as a task appears. Then do your own tasks. If you finish before the others, stop. You will be woken when they are done.` : 'You are working alone. Do it, check that it works, and finish with a short summary for the user.'}`;
+
+const join = (goal, planner, board) => `The user wants your team to do this:
+
+${goal}
+
+${planner} planned the work and you are one of the team. This is where things stand:
+
+${board}
+
+Take the tasks suggested for you, then any that nobody has. If something in the plan looks wrong, tell ${planner} now. When your tasks are done, stop. You will be woken if someone needs you.`;
+
+const offer = (t) => `Task #${t.id} "${t.title}" is still open. Please do it now, or tell the team why you can't.`;
+const unfinished = (t) => `Task #${t.id} "${t.title}" is still marked as yours and in progress. Finish it, or mark it blocked or todo and say why.`;
+const finalCheck = 'Every task is done. Check that the combined result works, run the tests if there are any, fix small problems, and finish with a short summary for the user. If you have checked all of it already, just give the summary.';
+
+export function startRun(store, goal, { ais, lead: leadName, maxTurns = 8, extra = {}, ask = async () => false, others = () => [] }) {
+  const logs = path.join(store.dir, 'run');
+  fs.mkdirSync(logs, { recursive: true });
+
+  const members = new Map();
+  for (const ai of ais) {
+    fs.writeFileSync(path.join(logs, `${ai.name}.log`), '');
+    store.take(ai.name); // mail from an earlier run isn't about this goal
+    members.set(ai.name, { ai, state: 'idle', text: '', turns: 0, worker: null, stop: null, asked: false, seen: new Set() });
+  }
+  let planner = members.get(leadName) ?? members.values().next().value;
+  let stopped = false;
+  let checked = false;
+  const turns = new Set();
+
+  const all = () => [...members.values()];
+  const usable = (m) => m.state !== 'failed' && store.isOn(m.ai.name);
+  const working = () => all().some((m) => m.state === 'working');
+  const website = () => others().filter((w) => store.isOn(w.name));
+  const available = (name) => (members.has(name) ? usable(members.get(name)) : website().some((w) => w.name === name));
+
+  function leave(m, why) {
+    for (const t of store.state().tasks.values()) {
+      if (t.owner === m.ai.name && t.status === 'doing') store.updateTask(m.ai.name, t.id, 'todo', `${m.ai.name} stopped before finishing this.`);
+    }
+    store.release(m.ai.name);
+    // Quiet: anyone waiting for a reply hears it, nobody is woken just for this.
+    store.send('twinwork', `${m.ai.name} ${why} and won't reply. Carry on without them.`, { quiet: true });
+    if (m === planner) planner = all().find(usable) ?? planner;
+  }
+
+  function begin(m, prompt) {
+    m.state = 'working';
+    m.turns += 1;
+    m.stop = new AbortController();
+    const { name } = m.ai;
+    const log = (text) => fs.appendFileSync(path.join(logs, `${name}.log`), text);
+    const turn = (async () => {
+      try {
+        m.worker ??= await m.ai.start({ root: store.root, name, extra: extra[name] ?? [], store, log, ask: (q) => ask({ from: name, ...q }) });
+        const { text } = await m.worker.turn(prompt, { signal: m.stop.signal });
+        if (text) m.text = text;
+        m.state = 'idle';
+      } catch (e) {
+        if (stopped) {
+          m.state = 'idle';
+        } else if (m.stop.signal.aborted) {
+          m.state = 'idle';
+          leave(m, 'was switched off');
+        } else {
+          m.state = 'failed';
+          m.text = e.message;
+          leave(m, 'stopped because of a problem');
+        }
+      } finally {
+        store.releaseAuto(name);
+        turns.delete(turn);
+      }
+    })();
+    turns.add(turn);
+  }
+
+  /** The next thing for an AI that is free, or null. */
+  function nextFor(m, s) {
+    const { name } = m.ai;
+    const firstTime = m.turns === 0;
+    if (m === planner && !m.asked) {
+      m.asked = true;
+      if (!s.tasks.size) {
+        const team = [
+          ...all().filter((x) => x !== m && usable(x)).map((x) => ({ name: x.ai.name, label: `${x.ai.label}${x.ai.kind === 'api' ? `, ${x.ai.detail}` : ''}` })),
+          ...website().map((w) => ({ ...w, note: 'In a browser tab, so slower: give it small tasks that stand on their own' })),
+        ];
+        return lead(goal, team);
+      }
+    }
+
+    const mail = Store.unread(s, name).some((x) => !x.quiet);
+    const mine = (t) => t.owner === name;
+    const free = (t) => !t.owner || !available(t.owner);
+    const taken = (t) => all().some((x) => x !== m && x.state === 'working' && x.seen.has(t.id));
+    const open = [...s.tasks.values()].filter((t) => t.status === 'todo' && !m.seen.has(t.id));
+    const task = open.find(mine) ?? open.find((t) => free(t) && !taken(t));
+    if (!mail && !task) return null;
+
+    if (task) m.seen.add(task.id);
+    if (firstTime) {
+      for (const t of open.filter(mine)) m.seen.add(t.id); // they are all on the board it's about to read
+      const news = store.take(name).filter((x) => !x.quiet);
+      return `${join(goal, planner.ai.name, status(store, name))}${news.length ? `\n\n${inbox(news)}` : ''}`;
+    }
+    const news = mail ? inbox(store.take(name)) : '';
+    return [news, task && offer(task)].filter(Boolean).join('\n\n');
+  }
+
+  /** When everyone has stopped: loose ends first, then one last look by the planner. */
+  function lastCall(m, s) {
+    const left = [...s.tasks.values()].find((t) => t.status === 'doing' && t.owner === m.ai.name && !m.seen.has(`doing ${t.id}`));
+    if (left) {
+      m.seen.add(`doing ${left.id}`);
+      return unfinished(left);
+    }
+    const tasks = [...s.tasks.values()];
+    // Not when its turn ended: a task can be finished while the planner is still writing its last words.
+    const did = [...tasks.filter((t) => t.owner === m.ai.name), ...s.messages.filter((x) => x.from === m.ai.name)];
+    const lastAct = Math.max(0, ...did.map((x) => Date.parse(x.at) || 0));
+    const news = tasks.some((t) => t.status === 'done' && t.owner !== m.ai.name && Date.parse(t.at) > lastAct);
+    if (m === planner && !checked && news && tasks.every((t) => t.status === 'done')) {
+      checked = true;
+      return finalCheck;
+    }
+    return null;
+  }
+
+  function websiteBusy(s) {
+    const lastChange = fs.statSync(store.log, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+    if (Date.now() - lastChange > WEB_PATIENCE_MS) return false;
+    return website().some(
+      (w) =>
+        w.state === 'working' ||
+        Store.unread(s, w.name).some((x) => !x.quiet) ||
+        [...s.tasks.values()].some((t) => t.owner === w.name && (t.status === 'doing' || t.status === 'todo')),
+    );
+  }
+
+  async function loop() {
+    while (!stopped) {
+      const s = store.state();
+      const free = all().filter((m) => m.state === 'idle' && m.turns < maxTurns && usable(m));
+      for (const m of all()) if (m.state === 'working' && !store.isOn(m.ai.name)) m.stop.abort();
+      for (const m of free) {
+        const prompt = nextFor(m, s);
+        if (prompt) begin(m, prompt);
+      }
+      if (!working() && !websiteBusy(s)) {
+        for (const m of free) {
+          const prompt = lastCall(m, s);
+          if (prompt) begin(m, prompt);
+        }
+        if (!working()) break;
+      }
+      await new Promise((r) => setTimeout(r, POLL_MS));
+    }
+    await Promise.all(turns);
+    for (const m of all()) m.worker?.close();
+    return all().filter((m) => m.turns).map((m) => ({ name: m.ai.name, ok: m.state !== 'failed', text: m.text }));
+  }
+
+  return {
+    members,
+    done: loop(),
+    stop() {
+      stopped = true;
+      for (const m of all()) m.stop?.abort();
+    },
+  };
+}

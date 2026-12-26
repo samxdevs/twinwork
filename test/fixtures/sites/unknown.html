@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- A chat page nobody has heard of: nothing on it is named. Written by hand from the structure only.
+     #send becomes the contents of #stop while the AI is writing. -->
+<style>.ProseMirror, .ql-editor, [data-lexical-editor] { white-space: pre-wrap } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden }</style>
+<main>
+<div class="x1"><div class="x2"><p>please add</p></div><div><button>Edit</button></div></div>
+<div class="x1"><div class="x3"><p>Here is
+  <strong>one</strong> way:</p><ul><li>first</li><li><p>second</p></li></ul><div class="x4"><div><span>python</span><button>Copy</button></div><pre><code class="language-python"><span class="k">def</span> add(a, b):
+    <span class="k">if</span> a &lt; 1:
+
+        <span class="k">return</span> <span class="s">"x  y"</span>
+    return a + b
+</code></pre></div><p>Done.</p></div></div>
+</main>
+<header><input type="search"></header><div><textarea rows="3" style="width:600px"></textarea><div><button aria-label="Voice">o</button><span id="send"><button type="submit">^</button></span></div></div>
+<template id="stop"><button type="submit"><svg><rect width="9" height="9"/></svg></button></template>
