@@ -20,7 +20,7 @@ function notice(text) {
 async function showPanel() {
   panel = (await chrome.runtime.sendMessage({ do: 'panel' }).catch(() => null)) ?? {};
   $('project').textContent = panel.project ?? '';
-  if (panel.paired && !panel.running) notice('twinwork isn’t running. Run npx twinwork in your project folder.');
+  if (panel.paired && !panel.running) notice('twinwork isn’t running. Run twinwork in your project folder.');
   else notice(panel.paused ? 'The whole team is off in the control panel.' : '');
 }
 

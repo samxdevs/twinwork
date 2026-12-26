@@ -48,7 +48,7 @@ const text = { type: 'string' };
 
 function open() {
   const root = findRoot();
-  if (!root) throw new UserError('twinwork isn\'t set up here. Run `npx twinwork` in your project folder first.');
+  if (!root) throw new UserError('twinwork isn\'t set up here. Run `twinwork` in your project folder first.');
   return new Store(root);
 }
 
@@ -274,7 +274,7 @@ const commands = {
 
   async extension() {
     const from = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'extension');
-    if (!fs.existsSync(path.join(from, 'manifest.json'))) throw new UserError('Run `npx twinwork extension` to get the browser extension.');
+    if (!fs.existsSync(path.join(from, 'manifest.json'))) throw new UserError('Run `twinwork extension` to get the browser extension.');
     const { installExtension } = await import('./init.js');
     const folder = installExtension(from, os.homedir());
     console.log(`The browser extension is in ${folder}
@@ -283,7 +283,7 @@ To switch it on in Chrome, Edge, Brave or another Chromium browser:
   1. Open chrome://extensions
   2. Turn on "Developer mode", top right
   3. Press "Load unpacked" and choose the folder above
-  4. Run \`npx twinwork\` in your project and press "Connect" under "Add an AI"`);
+  4. Run \`twinwork\` in your project and press "Connect" under "Add an AI"`);
   },
 
   async watch() {

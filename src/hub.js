@@ -165,7 +165,7 @@ async function readJson(req) {
 // --- the server ------------------------------------------------------------------
 
 async function realInstallExtension() {
-  if (!fs.existsSync(path.join(EXTENSION_FILES, 'manifest.json'))) throw new UserError('Run `npx twinwork extension` to get the browser extension.');
+  if (!fs.existsSync(path.join(EXTENSION_FILES, 'manifest.json'))) throw new UserError('Run `twinwork extension` to get the browser extension.');
   return (await import('./init.js')).installExtension(EXTENSION_FILES, os.homedir());
 }
 

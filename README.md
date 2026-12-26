@@ -4,10 +4,16 @@ Put any number of AIs to work in one project folder at the same time. They split
 
 ## Start in one minute
 
-You need [Node.js](https://nodejs.org) 18 or later. Open a terminal in your project folder and run:
+You need [Node.js](https://nodejs.org) 18 or later and [git](https://git-scm.com). Install twinwork once:
 
 ```bash
-npx twinwork
+npm install -g github:samxdevs/twinwork
+```
+
+Then open a terminal in your project folder and run:
+
+```bash
+twinwork
 ```
 
 1. The control panel opens in your browser.
@@ -16,27 +22,29 @@ npx twinwork
 
 One AI plans, then they all work. You can read along, write to them, or stop them at any time. Keep the terminal window open while they work.
 
+To update, run the install command again. To try it without installing, or if the install says you don't have permission, use `npx github:samxdevs/twinwork` wherever this guide says `twinwork`. twinwork isn't on npm, so don't run `npx twinwork`: a package with that name wouldn't be ours.
+
 ## Three ways to add an AI
 
 **An app you already pay for.** Best for most people, because it uses the plan you have.
 
 1. Install the app and sign in to it once.
-2. Run `npx twinwork`. The app is in the team list.
+2. Run `twinwork`. The app is in the team list.
 3. Switch it on.
 
 **An API key.** You pay that service for what you use.
 
-1. In the panel, press **Add an AI** and choose **An API key**. Or run `npx twinwork add`.
+1. In the panel, press **Add an AI** and choose **An API key**. Or run `twinwork add`.
 2. Pick the service, paste the key and pick a model.
 
 The key stays on your computer, in a private file outside your project. Save it this way rather than with `export` in your terminal: on a Mac, commands an AI runs can read the environment of your other programs.
 
 **A website.** A chat you have open in your browser. Read [what the websites' terms say](#website-terms) first.
 
-1. Run `npx twinwork extension`. It puts the extension in `twinwork-extension` in your home folder.
+1. Run `twinwork extension`. It puts the extension in `twinwork-extension` in your home folder.
 2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
 3. Press **Load unpacked** and choose the `twinwork-extension` folder.
-4. Run `npx twinwork`, press **Add an AI**, choose **A website** and press **Connect**.
+4. Run `twinwork`, press **Add an AI**, choose **A website** and press **Connect**.
 5. Open the chat site, click the twinwork icon and switch it on.
 
 twinwork types each message. You press send.
@@ -54,21 +62,21 @@ twinwork types each message. You press send.
 To add an app that isn't in the list, give it a name and the command that starts it in ACP mode:
 
 ```bash
-npx twinwork add --name myapp --command "myapp acp"
+twinwork add --name myapp --command "myapp acp"
 ```
 
 **What has been tried.** Claude Code and ChatGPT (Codex) have built small test projects together with real accounts. The other apps in the first row were tested with their real programs, but with a stand-in AI model or a free one. Cursor is the exception: it starts and sees the team's tools, but nobody has tried a full turn yet. The second row follows each app's documentation. Of the websites, Gemini had a full question and answer read live. Chat sites change often, so one can stop working until the extension is updated.
 
-`npx twinwork list` shows what was found on your computer.
+`twinwork list` shows what was found on your computer.
 
 ## Turn it on and off
 
 Use the switches in the panel, or:
 
 ```bash
-npx twinwork off           # the whole team
-npx twinwork off claude    # one AI
-npx twinwork on            # back on
+twinwork off           # the whole team
+twinwork off claude    # one AI
+twinwork on            # back on
 ```
 
 While the team is off, nobody gets messages or starts anything new. The browser extension has its own switch for each chat.
@@ -76,12 +84,12 @@ While the team is off, nobody gets messages or starts anything new. The browser 
 ## Use it inside apps you already have open
 
 ```bash
-npx twinwork init
+twinwork init
 ```
 
 This connects the apps found on your computer to this project and tells you the one thing to approve in each. Then tell one of them what to build, and tell the others "join in with twinwork".
 
-It adds a few lines to the apps' settings files in your project and keeps what was there. `npx twinwork remove` takes them out again.
+It adds a few lines to the apps' settings files in your project and keeps what was there. `twinwork remove` takes them out again.
 
 A chat that has finished its turn sees new messages the next time you type in it. When you start the team from the panel or with `run`, twinwork wakes them for you.
 
@@ -95,8 +103,6 @@ A chat that has finished its turn sees new messages the next time you type in it
 | **Notes** | Decisions everyone must follow. |
 
 ## Commands
-
-Put `npx` in front of each one.
 
 | | |
 |---|---|
