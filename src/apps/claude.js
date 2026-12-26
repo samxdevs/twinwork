@@ -55,14 +55,19 @@ function withoutServer(config) {
   return out;
 }
 
-function start({ root, name, bin, extra = [], log }) {
-  const id = randomUUID();
-  const has = (flag) => extra.some((a) => a === flag || a.startsWith(`${flag}=`));
+function ownPlan() {
   const env = { ...process.env };
   for (const k of NESTED) delete env[k];
   // With a key set, -p charges it at API prices without a word, even when the user has a plan.
   // Someone who wants to pay by key can add one with `twinwork add anthropic`.
   delete env.ANTHROPIC_API_KEY;
+  return env;
+}
+
+function start({ root, name, bin, extra = [], log }) {
+  const id = randomUUID();
+  const has = (flag) => extra.some((a) => a === flag || a.startsWith(`${flag}=`));
+  const env = ownPlan();
   let started = false;
 
   return {
@@ -113,6 +118,16 @@ export default {
     firstExisting(path.join(os.homedir(), '.local', 'bin', exe)) ||
     inExtension('anthropic.claude-code-', (d) => path.join(d, 'resources', 'native-binary', exe)),
   start,
+  account: {
+    login: ['auth', 'login'],
+    status: ['auth', 'status'],
+    read({ out }) {
+      const { loggedIn, authMethod, subscriptionType: plan } = JSON.parse(out);
+      if (typeof loggedIn !== 'boolean') return null;
+      return { in: loggedIn, plan: plan ? `Claude ${plan[0].toUpperCase()}${plan.slice(1)}` : authMethod === 'claude.ai' ? 'Claude account' : 'Anthropic API billing' };
+    },
+    env: ownPlan,
+  },
   files: [
     jsonFile('.mcp.json', {
       add: (c) => {

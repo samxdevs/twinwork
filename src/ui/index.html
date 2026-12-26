@@ -51,7 +51,7 @@
       <div class="head"><h2 id="team-title">Team</h2><p id="team-count"></p></div>
       <p id="team-error" class="error" role="alert" hidden></p>
       <ul id="team-list" class="ais"></ul>
-      <button id="add-open" class="add-open" type="button"><svg><use href="#i-plus"/></svg>Add an AI</button>
+      <button id="add-open" class="add-open" type="button"><svg><use href="#i-plus"/></svg>Connect AIs</button>
     </section>
 
     <main class="talk">
@@ -82,22 +82,24 @@
 
         <section id="view-add" class="adding" aria-labelledby="add-title" hidden>
           <div class="adding-head">
-            <h2 id="add-title" tabindex="-1">Add an AI</h2>
+            <h2 id="add-title" tabindex="-1">Connect your AIs</h2>
             <button id="add-close" class="button" type="button">Done</button>
           </div>
-          <div class="ways" role="tablist" aria-label="Ways to add an AI">
+          <div class="ways" role="tablist" aria-label="Ways to connect an AI">
             <button id="way-app" type="button" role="tab" aria-controls="panel-app" aria-selected="true"><b>An app you pay for</b><span>Uses the plan you already have</span></button>
             <button id="way-key" type="button" role="tab" aria-controls="panel-key" aria-selected="false" tabindex="-1"><b>An API key</b><span>Any model from any service</span></button>
             <button id="way-web" type="button" role="tab" aria-controls="panel-web" aria-selected="false" tabindex="-1"><b>A website</b><span>A chat open in your browser</span></button>
           </div>
 
           <div id="panel-app" class="panel" role="tabpanel" aria-labelledby="way-app">
-            <p id="apps-found"></p>
-            <section aria-labelledby="apps-title">
-              <h3 id="apps-title">Not on this computer yet</h3>
-              <ul id="apps" class="apps"></ul>
-              <p class="row"><button id="apps-check" class="button" type="button">Look again</button><span id="apps-checked" role="status">Install one, sign in to it once, then look again.</span></p>
-            </section>
+            <p>twinwork uses the apps you already pay for. You sign in on each company's own page, and twinwork never sees your password.</p>
+            <ul id="apps" class="apps"></ul>
+            <details id="apps-more" class="more">
+              <summary></summary>
+              <ul id="apps-rest" class="apps"></ul>
+            </details>
+            <p class="row"><button id="apps-check" class="button" type="button">Check again</button><span id="apps-checked" role="status">To install an app, paste its command in a terminal. Then check again.</span></p>
+            <p id="apps-error" class="error" role="alert" hidden></p>
             <section>
               <h3>Already have one open in its own window?</h3>
               <p>Connect this project and that chat joins the team too. This adds a few lines to the project's settings files and keeps everything already in them.</p>

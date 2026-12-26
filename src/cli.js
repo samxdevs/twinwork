@@ -283,7 +283,7 @@ To switch it on in Chrome, Edge, Brave or another Chromium browser:
   1. Open chrome://extensions
   2. Turn on "Developer mode", top right
   3. Press "Load unpacked" and choose the folder above
-  4. Run \`twinwork\` in your project and press "Connect" under "Add an AI"`);
+  4. Run \`twinwork\` in your project and press "Connect" under "Connect AIs"`);
   },
 
   async watch() {

@@ -28,13 +28,15 @@ To update, run the install command again. To try it without installing, or if th
 
 **An app you already pay for.** Best for most people, because it uses the plan you have.
 
-1. Install the app and sign in to it once.
-2. Run `twinwork`. The app is in the team list.
-3. Switch it on.
+1. Run `twinwork`. The first time, it opens **Connect your AIs**, which shows the apps it knows and whether each one is ready.
+2. If one isn't installed, paste its command in a terminal and press **Check again**.
+3. If one needs you to sign in, press **Sign in** and finish on the page that opens.
+
+You sign in on that company's own page, through its own app. twinwork has no account of its own, never sees your password and never reads your saved logins. The **Sign in** button works for ChatGPT, Claude, GitHub Copilot and Cursor. For other apps, open the app once and sign in there.
 
 **An API key.** You pay that service for what you use.
 
-1. In the panel, press **Add an AI** and choose **An API key**. Or run `twinwork add`.
+1. In the panel, press **Connect AIs** and choose **An API key**. Or run `twinwork add`.
 2. Pick the service, paste the key and pick a model.
 
 The key stays on your computer, in a private file outside your project. Save it this way rather than with `export` in your terminal: on a Mac, commands an AI runs can read the environment of your other programs.
@@ -44,7 +46,7 @@ The key stays on your computer, in a private file outside your project. Save it 
 1. Run `twinwork extension`. It puts the extension in `twinwork-extension` in your home folder.
 2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
 3. Press **Load unpacked** and choose the `twinwork-extension` folder.
-4. Run `twinwork`, press **Add an AI**, choose **A website** and press **Connect**.
+4. Run `twinwork`, press **Connect AIs**, choose **A website** and press **Connect**.
 5. Open the chat site, click the twinwork icon and switch it on.
 
 twinwork types each message. You press send.

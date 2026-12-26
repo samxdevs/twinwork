@@ -87,6 +87,14 @@ export default {
     ),
   inEditor: () => !!firstExisting('/Applications/Cursor.app', path.join(os.homedir(), 'Applications', 'Cursor.app'), '/usr/share/cursor',
     process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs', 'cursor')),
+  account: {
+    login: ['login'],
+    status: ['status', '--format', 'json'],
+    read({ out }) {
+      const { isAuthenticated } = JSON.parse(out);
+      return typeof isAuthenticated === 'boolean' ? { in: isAuthenticated, plan: 'Cursor account' } : null;
+    },
+  },
   start: async (ctx) => (await import('../acp.js')).acpWorker({ ...ctx, args: [...(ctx.extra ?? []), 'acp'] }),
   files: [
     jsonFile('.cursor/mcp.json', {

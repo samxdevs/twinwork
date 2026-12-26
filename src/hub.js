@@ -52,6 +52,7 @@ const MAX_TEXT = 20_000;
 const MAX_MESSAGES = 300;
 
 const SEEN_MS = 90_000;
+const ACCOUNT_MS = 5 * 60_000; // how long to trust an app that says you're signed in
 const LOOK_MS = 15_000; // how long to trust the last search for installed programs
 const TICK_MS = 200;
 const REFRESH_MS = 5_000;
@@ -243,8 +244,52 @@ export async function startHub(store, { port: firstPort = 4747, deps = {} } = {}
     looks += 1;
   }
 
+  // --- signing in to the apps ---
+
+  const accounts = new Map(); // name -> { state: 'checking' | 'in' | 'out' | 'unknown', plan, at, job }
+  const signins = new Map(); // name -> { job, problem }
+
+  /** Ask an app whether someone is signed in. Never in the way: the panel shows the answer when it comes. */
+  function check(m) {
+    const old = accounts.get(m.name);
+    if (old?.job) return old.job;
+    const mine = { state: old?.state ?? 'checking', plan: old?.plan ?? '', at: Date.now() };
+    mine.job = m.account.check().then((now) => {
+      // An app that can't tell keeps what a sign-in here told us.
+      if (now.state !== 'unknown' || mine.state !== 'in') Object.assign(mine, now);
+      Object.assign(mine, { at: Date.now(), job: null });
+      looks += 1;
+    });
+    accounts.set(m.name, mine);
+    return mine.job;
+  }
+
+  function beginSignIn(m) {
+    if (closed) throw new Refused(503, 'twinwork is closing.');
+    if (!m.found) throw new Refused(409, `Install ${m.label} first.`);
+    if (!m.account) throw new Refused(409, `Open ${m.label} and sign in there. twinwork can't start that for this app.`);
+    if (signins.get(m.name)?.job) return;
+    const mine = { job: m.account.signIn(), problem: null };
+    signins.set(m.name, mine);
+    looks += 1;
+    mine.job.done.then(async (ok) => {
+      await accounts.get(m.name)?.job; // that answer may be from before
+      if (ok) accounts.set(m.name, { ...accounts.get(m.name), state: 'in', at: Date.now(), job: null });
+      await check(m);
+      const { state } = accounts.get(m.name);
+      mine.job = null;
+      if (!mine.cancelled && (!ok || state === 'out')) mine.problem = 'The sign-in wasn\'t finished. Try again.';
+      if (!mine.problem) signins.delete(m.name);
+      looks += 1;
+    }).catch(report);
+  }
+
   async function team() {
     const ais = await installed();
+    for (const m of ais) {
+      const known = accounts.get(m.name);
+      if (m.account && !signins.get(m.name)?.job && (!known || Date.now() - known.at > ACCOUNT_MS)) check(m);
+    }
     const sites = web.members().map((m) => ({ ...m, kind: 'web', detail: 'In your browser', found: true }));
     return [...ais, ...sites].map((m) => ({ ...m, on: !!m.found && store.isSwitchedOn(m.name) }));
   }
@@ -261,6 +306,8 @@ export async function startHub(store, { port: firstPort = 4747, deps = {} } = {}
   let run = NO_RUN;
 
   async function start(goal, lead) {
+    // They may have signed in outside twinwork since we last asked.
+    await Promise.all((await team()).filter((m) => m.on && m.account && ['out', 'checking'].includes(accounts.get(m.name)?.state)).map(check));
     const everyone = await team();
     // Nothing below waits, so two requests at once can't both get through.
     if (closed) throw new Refused(503, 'twinwork is closing.');
@@ -272,6 +319,8 @@ export async function startHub(store, { port: firstPort = 4747, deps = {} } = {}
         ? 'An AI on a website can help, but can\'t start the work. Turn on an app, or add an AI with an API key.'
         : 'No AI is on. Turn one on, or add one.');
     }
+    const out = ais.filter((m) => accounts.get(m.name)?.state === 'out');
+    if (out.length) throw new Refused(409, `Sign in to ${out.map((m) => m.label).join(' and ')} first, or switch ${out.length > 1 ? 'them' : 'it'} off.`);
     if (lead && !ais.some((m) => m.name === lead)) throw new Refused(400, 'The AI you picked to plan isn\'t on. Turn it on, or pick another one.');
 
     const mine = { active: true, over: false, goal, results: [] };
@@ -303,6 +352,14 @@ export async function startHub(store, { port: firstPort = 4747, deps = {} } = {}
 
   // --- what the panel shows ---
 
+  /** null for AIs without an account, and for apps that only let you sign in inside them. */
+  function accountOf(m) {
+    if (!m.account) return null;
+    const { state = 'checking', plan = '' } = accounts.get(m.name) ?? {};
+    const { job = null, problem = null } = signins.get(m.name) ?? {};
+    return { state: job ? 'signing-in' : state, plan, url: job?.url() ?? null, problem };
+  }
+
   async function snapshot() {
     const everyone = await team();
     const added = new Set((await saved()).map((ai) => ai.name));
@@ -323,7 +380,7 @@ export async function startHub(store, { port: firstPort = 4747, deps = {} } = {}
         const now = state(m);
         const problem = now === 'failed' ? (run.members.get(m.name)?.text ?? null) : null;
         const { name, label, kind, detail = '', on, found, install = null } = m;
-        return { name, label, kind, detail, on, found, install, state: now, problem, saved: added.has(name) };
+        return { name, label, kind, detail, on, found, install, state: now, problem, saved: added.has(name), account: accountOf(m) };
       }),
       tasks: tasks.map(({ id, title, files: paths, owner, status, note }) => ({ id, title, files: paths, owner, status, note })),
       files: [...new Map(s.claims.map((c) => [`${c.by} ${c.path}`, { path: c.path, by: c.by }])).values()],
@@ -342,7 +399,7 @@ export async function startHub(store, { port: firstPort = 4747, deps = {} } = {}
   const signature = () => JSON.stringify([
     [store.log, store.teamFile, store.seenDir].map(stamp),
     run.active, run.goal, [...run.members].map(([name, m]) => [name, m.state]),
-    web.members(), [...questions.keys()], looks,
+    web.members(), [...questions.keys()], looks, [...signins.values()].map((s) => s.job?.url()),
     Math.floor(Date.now() / REFRESH_MS), // some things change just because time passes, like who is away
   ]);
 
@@ -461,6 +518,18 @@ export async function startHub(store, { port: firstPort = 4747, deps = {} } = {}
       lookAgain();
     },
 
+    'POST /api/look': async () => {
+      lookAgain();
+      await Promise.all((await installed()).filter((m) => m.account).map(check));
+      return snapshot();
+    },
+    'POST /api/signin': async ({ body }) => beginSignIn(await member(str(body, 'name', { max: 32 }))),
+    'POST /api/signin/stop': ({ body }) => {
+      const mine = signins.get(str(body, 'name', { max: 32 }));
+      if (!mine?.job) return;
+      mine.cancelled = true;
+      mine.job.stop();
+    },
     'POST /api/connect': async () => {
       const { files: changed, after } = await connect(store);
       lookAgain();
@@ -597,6 +666,7 @@ export async function startHub(store, { port: firstPort = 4747, deps = {} } = {}
     url: `http://127.0.0.1:${port}/#${tokens.panel}`,
     close: () => (closed ??= (async () => {
       websites.over = true;
+      for (const { job } of signins.values()) job?.stop();
       const freed = new Promise((resolve) => server.close(resolve));
       for (const { res } of streams) res.end();
       server.closeAllConnections?.();

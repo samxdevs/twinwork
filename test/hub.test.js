@@ -136,7 +136,7 @@ async function hub(t, { port = 0, ...more } = {}) {
 }
 
 const PANEL = [
-  ['GET', '/api/state'], ['GET', '/api/stream'], ['POST', '/api/on'], ['POST', '/api/pause'], ['POST', '/api/say'], ['POST', '/api/run'], ['POST', '/api/stop'],
+  ['GET', '/api/state'], ['GET', '/api/stream'], ['POST', '/api/on'], ['POST', '/api/pause'], ['POST', '/api/say'], ['POST', '/api/run'], ['POST', '/api/stop'], ['POST', '/api/look'], ['POST', '/api/signin'], ['POST', '/api/signin/stop'],
   ['POST', '/api/answer'], ['GET', '/api/providers'], ['POST', '/api/models'], ['POST', '/api/ais'], ['DELETE', '/api/ais/deepseek'], ['POST', '/api/connect'],
   ['POST', '/api/extension'], ['POST', '/api/clear'], ['GET', '/api/pair'],
 ];
@@ -326,10 +326,10 @@ test('the snapshot has exactly the documented shape', async (t) => {
   const s = await h.state();
   assert.deepEqual(s.project, { name: path.basename(h.store.root), path: h.store.root, git: false });
   assert.deepEqual(s.team, [
-    { name: 'claude', label: 'CLAUDE', kind: 'app', detail: 'Your account', on: true, found: true, install: 'get claude', state: 'working', problem: null, saved: false },
-    { name: 'gemini', label: 'GEMINI', kind: 'app', detail: 'Your account', on: false, found: false, install: 'get gemini', state: 'away', problem: null, saved: false },
-    { name: 'deepseek', label: 'DeepSeek', kind: 'api', detail: 'chat', on: false, found: true, install: null, state: 'away', problem: null, saved: true },
-    { name: 'gemini-web', label: 'Gemini', kind: 'web', detail: 'In your browser', on: true, found: true, install: null, state: 'waiting', problem: null, saved: false },
+    { name: 'claude', label: 'CLAUDE', kind: 'app', detail: 'Your account', on: true, found: true, install: 'get claude', state: 'working', problem: null, saved: false, account: null },
+    { name: 'gemini', label: 'GEMINI', kind: 'app', detail: 'Your account', on: false, found: false, install: 'get gemini', state: 'away', problem: null, saved: false, account: null },
+    { name: 'deepseek', label: 'DeepSeek', kind: 'api', detail: 'chat', on: false, found: true, install: null, state: 'away', problem: null, saved: true, account: null },
+    { name: 'gemini-web', label: 'Gemini', kind: 'web', detail: 'In your browser', on: true, found: true, install: null, state: 'waiting', problem: null, saved: false, account: null },
   ]);
   assert.deepEqual(s.tasks, [{ id: 1, title: 'api', files: ['a.js'], owner: 'claude', status: 'doing', note: '' }]);
   assert.deepEqual(s.files, [{ path: 'a.js', by: 'claude' }]);
@@ -500,4 +500,68 @@ test('a taken port moves on to the next, and closing frees everything at once', 
   const again = net.createServer().listen(h.at, '127.0.0.1');
   await once(again, 'listening');
   again.close();
+});
+
+test('signing in to an app: what is needed is shown, started, stopped and noticed', async (t) => {
+  let state = 'out';
+  let checks = 0;
+  const jobs = [];
+  const app = {
+    name: 'claude', label: 'Claude Code', kind: 'app', detail: 'Your plan', found: true, install: '',
+    account: {
+      check: async () => { checks += 1; return { state, plan: state === 'in' ? 'Claude Pro' : '' }; },
+      signIn() {
+        const job = { url: () => 'https://claude.com/login' };
+        job.done = new Promise((r) => Object.assign(job, { finish: r, stop: () => r(false) }));
+        jobs.push(job);
+        return job;
+      },
+    },
+  };
+  const other = { name: 'gemini', label: 'Gemini', kind: 'app', detail: '', found: true, install: '', account: null };
+  const h = await hub(t, { roster: async () => [app, other] });
+  const account = async (name = 'claude') => (await h.state()).team.find((m) => m.name === name).account;
+  await until(async () => (await account()).state === 'out', 'the answer');
+  assert.equal(await account('gemini'), null);
+
+  // Nobody can start an AI that isn't signed in.
+  const no = await h.post('/api/run', { goal: 'x' });
+  assert.equal(no.status, 409);
+  assert.match(no.json.error, /Sign in to Claude Code first, or switch it off/);
+  assert.equal(h.runs.length, 0);
+
+  // Two presses start one sign-in.
+  await Promise.all([h.post('/api/signin', { name: 'claude' }), h.post('/api/signin', { name: 'claude' })]);
+  assert.equal(jobs.length, 1);
+  assert.deepEqual(await account(), { state: 'signing-in', plan: '', url: 'https://claude.com/login', problem: null });
+
+  // Stopping it isn't a problem; giving up on the page is.
+  await h.post('/api/signin/stop', { name: 'claude' });
+  await until(async () => (await account()).state === 'out');
+  assert.equal((await account()).problem, null);
+  await h.post('/api/signin', { name: 'claude' });
+  jobs[1].finish(false);
+  await until(async () => /Try again/.test((await account()).problem));
+
+  await h.post('/api/signin', { name: 'claude' });
+  state = 'in';
+  jobs[2].finish(true);
+  await until(async () => (await account()).state === 'in');
+  assert.deepEqual(await account(), { state: 'in', plan: 'Claude Pro', url: null, problem: null });
+  assert.equal((await h.post('/api/run', { goal: 'x' })).status, 200);
+
+  assert.equal((await h.post('/api/signin', { name: 'gemini' })).status, 409);
+  assert.equal((await h.post('/api/signin', { name: 'nobody' })).status, 404);
+  const before = checks;
+  assert.equal((await h.post('/api/look', {})).json.team[0].account.state, 'in');
+  assert.ok(checks > before);
+});
+
+test('signing in outside twinwork is noticed when the work starts', async (t) => {
+  let state = 'out';
+  const app = { name: 'claude', label: 'Claude Code', kind: 'app', detail: '', found: true, install: '', account: { check: async () => ({ state, plan: '' }) } };
+  const h = await hub(t, { roster: async () => [app] });
+  await until(async () => (await h.state()).team[0].account.state === 'out');
+  state = 'in';
+  assert.equal((await h.post('/api/run', { goal: 'x' })).status, 200);
 });

@@ -247,6 +247,9 @@ function receive(s) {
   if (first) {
     show($('wait'), false);
     if (snap.run.active || !draft.value) aiming = false;
+    // The first thing anyone needs: which of their AIs are ready, and which want signing in to.
+    if (!browser.get('twinwork.met') && view === 'talk' && !talking() && !draft.value) openAdd('app');
+    browser.set('twinwork.met', '1');
   }
   later();
 }
@@ -448,6 +451,8 @@ function renderTop(paused) {
 /** What an AI is doing, in words, and how much it matters. */
 function doing(a, paused) {
   if (!isOn(a)) return ['off', a.found || a.kind === 'web' ? 'Off' : 'Not found on this computer'];
+  if (a.account?.state === 'signing-in') return ['calls', 'Signing in'];
+  if (a.account?.state === 'out') return ['calls', 'Sign in needed'];
   if (snap.questions.some((q) => q.from === a.name)) return ['calls', 'Waiting for your answer'];
   if (a.state === 'failed') return ['bad', `Stopped. ${a.problem || 'It hit a problem.'}`];
   if (a.state === 'waiting') return ['calls', a.kind === 'web' ? 'Press send in its tab' : 'Waiting for you'];
@@ -922,17 +927,78 @@ function pickWay(which) {
   if (which === 'web') lookForExtension();
 }
 
+// The ones most people have come first. The rest are there too, one click away.
+const KNOWN = ['chatgpt', 'claude', 'gemini', 'copilot', 'antigravity', 'cursor'];
+
 function renderAdd() {
   const apps = snap.team.filter((a) => a.kind === 'app');
-  const here = apps.filter(shown).map((a) => a.name);
-  put($('apps-found'), here.length ? `Already on this computer: ${list(here)}. Switch them on in the team.` : '');
-  show($('apps-found'), here.length);
-  const missing = apps.filter((a) => !shown(a));
-  sync($('apps'), missing, (a) => `${a.name} ${a.install}`, (a) => {
-    const how = install(a.install ?? '');
-    return el('li', '', el('div', '', el('b', '', a.label), el('span', '', a.detail)), ...how);
-  });
-  put($('apps-title'), missing.length ? 'Not on this computer yet' : 'Every app twinwork knows is already here');
+  const rank = (a) => (KNOWN.includes(a.name) ? KNOWN.indexOf(a.name) : KNOWN.length);
+  const top = apps.filter((a) => a.found || a.saved || KNOWN.includes(a.name)).sort((a, b) => rank(a) - rank(b));
+  const rest = apps.filter((a) => !top.includes(a));
+  sync($('apps'), top, (a) => a.name, makeApp, updateApp);
+  sync($('apps-rest'), rest, (a) => a.name, makeApp, updateApp);
+  show($('apps-more'), rest.length);
+  put($('apps-more').firstElementChild, `${rest.length} more apps`);
+}
+
+function makeApp(a) {
+  const li = el('li');
+  li.state = el('b', 'state');
+  li.state.id = `app-${idOf(a.name)}`;
+  li.note = el('span');
+  li.side = el('div', 'side');
+  li.append(el('div', '', el('b', '', a.label), el('span', '', a.detail)), el('div', '', li.state, li.note), li.side);
+  return li;
+}
+
+function updateApp(li, a) {
+  const { state, plan, url, problem: failed } = a.account ?? {};
+  const [how, words, note] = !a.found
+    ? ['none', 'Not installed', '']
+    : {
+        in: ['good', 'Connected', plan],
+        out: ['todo', 'Sign in needed', failed || ''],
+        checking: ['none', 'Checking…', ''],
+        'signing-in': ['todo', 'Waiting for you', 'Finish signing in on the page that opened in your browser.'],
+        unknown: ['none', 'Installed', failed || 'It doesn\'t say if you\'re signed in. If you aren\'t, sign in here.'],
+      }[state] ?? ['none', 'Installed', 'If you haven\'t yet, open the app once and sign in there.'];
+  const view = JSON.stringify([how, words, note, url, a.found, state, a.found && !isOn(a), a.install]);
+  if (li.view === view) return; // or a press could land on a button that was just replaced
+  li.view = view;
+  li.state.className = `state ${how}`;
+  li.state.replaceChildren(...(how === 'good' ? [icon('i-done')] : []), words);
+  put(li.note, note);
+  const had = li.side.contains(document.activeElement);
+  const named = (b, does) => {
+    b.setAttribute('aria-label', `${does} ${a.label}`);
+    return b;
+  };
+  li.classList.toggle('missing', !a.found);
+  if (!a.found) li.side.replaceChildren(...install(a.install ?? ''));
+  else if (state === 'signing-in') {
+    const again = url && el('a', '', 'Open the page');
+    if (again) Object.assign(again, { href: url, target: '_blank', rel: 'noopener noreferrer' });
+    li.side.replaceChildren(...(again ? [again] : []), named(button('link', 'Cancel', () => account(li, 'signin/stop', a)), 'Stop signing in to'));
+  } else if (state === 'out' || state === 'unknown') {
+    li.side.replaceChildren(named(button(`button${state === 'out' ? ' solid' : ''}`, 'Sign in', () => account(li, 'signin', a)), 'Sign in to'));
+  } else if (state !== 'checking' && !isOn(a)) {
+    li.side.replaceChildren(named(button('button', 'Switch on', () => flip(a.name, true)), 'Switch on'));
+  } else li.side.replaceChildren();
+  if (had) (li.side.querySelector('button, a') ?? $('add-title')).focus();
+  if (state === 'in' && li.was === 'signing-in') announce(`${a.label} is connected.`);
+  li.was = state;
+}
+
+async function account(li, what, a) {
+  problem('apps-error');
+  for (const b of li.side.querySelectorAll('button')) b.disabled = true;
+  try {
+    await api(what, { name: a.name });
+  } catch (e) {
+    li.view = '';
+    problem('apps-error', e.message);
+    later();
+  }
 }
 
 /** `install` is a command, a link, or a sentence with a link in it. */
@@ -1335,11 +1401,12 @@ ways.forEach((b, i) => {
   });
 });
 
-press('apps-check', 'connect-error', async () => {
+press('apps-check', 'apps-error', async () => {
   const before = members().length;
-  receive(await api('state'));
+  put($('apps-checked'), 'Checking…');
+  receive(await api('look', {}));
   const more = members().length - before;
-  put($('apps-checked'), more > 0 ? `Found ${count(more, 'more', 'more')}.` : 'Nothing new. It can take a few seconds after installing.');
+  put($('apps-checked'), more > 0 ? `Found ${count(more, 'more', 'more')}.` : 'Everything is up to date.');
 });
 press('connect', 'connect-error', async () => {
   const { files = [], after = [] } = await api('connect', {});

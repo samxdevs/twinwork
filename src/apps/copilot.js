@@ -62,6 +62,7 @@ export default {
   },
   // Copilot in VS Code works without the terminal program.
   inEditor: () => !!inExtension('github.copilot-', (dir) => path.join(dir, 'package.json')),
+  account: { login: ['login'] }, // it has no command that says whether you are signed in
   start: async (ctx) => (await import('../acp.js')).acpWorker({ ...ctx, args: ['--acp', ...(ctx.extra ?? [])] }),
   files: [
     jsonFile('.mcp.json', {

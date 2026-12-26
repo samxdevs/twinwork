@@ -37,12 +37,17 @@ function withoutBlock(toml) {
   return [before, after].filter(Boolean).join('\n\n') + (before || after ? '\n' : '');
 }
 
+function ownPlan() {
+  // `codex exec` charges this key, if it's set, instead of using the plan.
+  const { CODEX_API_KEY, ...env } = process.env;
+  return env;
+}
+
 function start({ root, name, bin, extra = [], log }) {
   const { command, args: server } = localServer(name, root);
   const set = (key, value) => ['-c', `mcp_servers.twinwork.${key}=${JSON.stringify(value)}`];
   const has = (...flags) => extra.some((a) => flags.some((f) => a === f || a.startsWith(`${f}=`)));
-  // `codex exec` charges this key, if it's set, instead of using the plan.
-  const { CODEX_API_KEY, ...env } = process.env;
+  const env = ownPlan();
   let id = null;
 
   return {
@@ -95,6 +100,16 @@ export default {
       return firstExisting(...fs.readdirSync(bin).map((n) => path.join(bin, n, process.platform === 'win32' ? 'codex.exe' : 'codex')));
     }),
   start,
+  account: {
+    login: ['login'],
+    status: ['login', 'status'],
+    read({ out }) {
+      if (/^not logged in/im.test(out)) return { in: false };
+      const how = /^logged in using (.+)$/im.exec(out)?.[1];
+      return how ? { in: true, plan: /chatgpt/i.test(how) ? 'ChatGPT account' : 'OpenAI API billing' } : null;
+    },
+    env: ownPlan,
+  },
   files: [
     {
       path: '.codex/config.toml',

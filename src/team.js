@@ -3,6 +3,7 @@ import { allApps } from './apps/index.js';
 import { savedAIs } from './config.js';
 import { onPath } from './files.js';
 import { provider } from './providers.js';
+import { signedIn, signIn } from './signin.js';
 
 const words = (command) => command.match(/"[^"]*"|\S+/g).map((w) => w.replace(/^"|"$/g, ''));
 
@@ -18,6 +19,7 @@ export async function roster(store) {
       detail: app.detail,
       install: app.install,
       found: !!bin,
+      account: bin && app.account ? { check: () => signedIn(app.account, bin), signIn: () => signIn(app.account, bin) } : null,
       start: (ctx) => app.start({ ...ctx, bin }),
     });
   });

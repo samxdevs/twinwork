@@ -227,6 +227,9 @@ The extension gets a different one that only opens `/api/web/*`.
 | `POST /api/models` | `{ provider, key?, baseUrl? }` | `{ models: [] }` |
 | `POST /api/ais` | `{ provider, model, key?, baseUrl?, name? }` | `{ name }` |
 | `DELETE /api/ais/<name>` | | |
+| `POST /api/look` | | looks for apps and asks about their accounts again, then the snapshot |
+| `POST /api/signin` | `{ name }` | opens the app's own sign-in page |
+| `POST /api/signin/stop` | `{ name }` | |
 | `POST /api/connect` | | connects apps the user has open: `{ files: [], after: [{ label, text }] }` |
 | `POST /api/clear` | | |
 | `GET /api/pair` | | `{ url, token, project }` for the extension |
@@ -245,7 +248,8 @@ Success without an answer is `{ "ok": true }`. A problem is a 4xx or 5xx with `{
   project: { name, path, git: true },
   paused: false,
   team: [{ name, label, kind, detail, on, found, install,
-           state: 'working'|'waiting'|'idle'|'failed'|'away', problem: null, saved: false }],   // saved: added by the user, so it can be removed
+           state: 'working'|'waiting'|'idle'|'failed'|'away', problem: null, saved: false,
+           account: null | { state: 'checking'|'in'|'out'|'unknown'|'signing-in', plan, url, problem } }],   // saved: added by the user, so it can be removed
   tasks: [{ id, title, files, owner, status, note }],       // status: todo | doing | done | blocked
   files: [{ path, by }],                                    // in use right now
   notes: [{ title, text, by }],
@@ -254,6 +258,22 @@ Success without an answer is `{ "ok": true }`. A problem is a 4xx or 5xx with `{
   questions: [{ id, from, title, detail }],                 // waiting for the person
 }
 ```
+
+### Signing in: `src/signin.js`
+
+Apps sign in by themselves, on their company's page. An app module can say how:
+
+```js
+account: {
+  login: ['auth', 'login'],                    // arguments that open the sign-in page
+  status: ['auth', 'status'],                  // optional: arguments that say whether someone is signed in
+  read: ({ code, out }) => ({ in, plan }),     // null if the answer isn't clear
+  env: () => ({ ... }),                        // optional: the environment the app gets when it works for us
+}
+```
+
+twinwork never handles a password and never reads the files an app keeps its
+login in. An answer it doesn't understand counts as unknown, not as signed out.
 
 ## Browser extension: `extension/`
 
