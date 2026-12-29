@@ -57,7 +57,7 @@ const LOOK_MS = 15_000; // how long to trust the last search for installed progr
 const TICK_MS = 200;
 const REFRESH_MS = 5_000;
 const BEAT_MS = 15_000;
-const STOP_MS = 3_000;
+const STOP_MS = 6_000;
 const MODELS_MS = 20_000;
 // Chrome shuts an extension down when an answer takes more than 30 seconds.
 const MAX_WAIT_S = 25;
@@ -208,10 +208,16 @@ export async function startHub(store, { port: firstPort = 4747, deps = {} } = {}
   // --- questions for the person ---
 
   const questions = new Map();
-  const asker = (work) => ({ from, title, detail }) =>
+  const asker = (work) => ({ from, title, detail, kind }, signal) =>
     new Promise((resolve) => {
-      if (work.over) return resolve(false);
-      questions.set(randomUUID(), { from, title, detail, work, resolve });
+      if (work.over || signal?.aborted) return resolve(false);
+      const id = randomUUID();
+      const cancel = () => answer((_, key) => key === id, false);
+      signal?.addEventListener('abort', cancel, { once: true });
+      questions.set(id, { from, title, detail, kind, work, resolve(allow) {
+        signal?.removeEventListener('abort', cancel);
+        resolve(allow);
+      } });
     });
   function answer(which, allow) {
     for (const [id, q] of questions) {
@@ -387,7 +393,7 @@ export async function startHub(store, { port: firstPort = 4747, deps = {} } = {}
       notes: [...s.notes.values()].map((n) => ({ title: n.key, text: n.text, by: n.by })),
       messages: s.messages.slice(-MAX_MESSAGES).map(({ id, at, from, to, text, quiet }) => ({ id, at, from, to, text, quiet })),
       run: { active: run.active, goal: run.goal, results: run.results },
-      questions: [...questions].map(([id, { from, title, detail = '' }]) => ({ id, from, title, detail })),
+      questions: [...questions].map(([id, { from, title, detail = '', kind }]) => ({ id, from, title, detail, kind })),
     };
   }
 

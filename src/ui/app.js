@@ -637,7 +637,10 @@ function renderAsk() {
   $('ask-detail').scrollTop = 0;
   problem('ask-error');
   $('ask-yes').disabled = $('ask-no').disabled = false;
-  announce(`${q.from} ${q.title}: ${q.detail ?? ''}. Allow or don't allow.`, true);
+  const [yes, no] = q.kind === 'silence' ? ['Keep waiting', 'Stop this AI'] : ['Allow', "Don't allow"];
+  put($('ask-yes'), yes);
+  put($('ask-no'), no);
+  announce(`${q.from} ${q.title}. ${q.detail ?? ''} ${yes} or ${no}.`, true);
   if (had) $('ask-title').focus();
   const lines = String(q.detail ?? '').split('\n').length;
   const more = $('ask-detail').scrollHeight > $('ask-detail').clientHeight + 2;

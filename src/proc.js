@@ -14,7 +14,7 @@ export function eachLine(stream, fn) {
   stream.on('end', () => rest && fn(rest));
 }
 
-export function runTurn({ bin, args = [], cwd, env = process.env, input = '', onLine = () => {}, log = () => {}, signal }) {
+export function runTurn({ bin, args = [], cwd, env = process.env, input = '', activity, onLine = () => {}, log = () => {}, signal }) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(new Error('Stopped.'));
     const { child, stop, settled } = launchGroup(bin, args, { cwd, env });
@@ -25,6 +25,7 @@ export function runTurn({ bin, args = [], cwd, env = process.env, input = '', on
       err = (err + d).slice(-4000);
       log(String(d));
     });
+    if (activity) child.stdout.on('data', activity);
     eachLine(child.stdout, (line) => {
       log(`${line}\n`);
       onLine(line);

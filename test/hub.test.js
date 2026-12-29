@@ -565,3 +565,16 @@ test('signing in outside twinwork is noticed when the work starts', async (t) =>
   state = 'in';
   assert.equal((await h.post('/api/run', { goal: 'x' })).status, 200);
 });
+
+test('the panel withdraws a silence question when the AI becomes active', async (t) => {
+  const h = await hub(t);
+  await h.post('/api/run', { goal: 'go' });
+  const request = new AbortController();
+  const pending = h.runs[0].ask({ from: 'claude', kind: 'silence', title: 'No sign of life for 10 minutes' }, request.signal);
+  const [q] = (await h.state()).questions;
+  assert.equal(q.kind, 'silence');
+  request.abort();
+  assert.equal(await pending, false);
+  assert.deepEqual((await h.state()).questions, []);
+  assert.equal((await h.post('/api/answer', { id: q.id, allow: false })).status, 404);
+});

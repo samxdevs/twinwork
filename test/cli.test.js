@@ -255,3 +255,9 @@ edit('completed', ['free.js', 'src/taken.js']);
   assert.deepEqual(s.state().claims.map((c) => c.path), ['src']);
   assert.ok(!fs.existsSync(path.join(root, '.codex')));
 });
+
+test('the unattended silence limit must be a positive whole number', () => {
+  const r = cli(tmp(), ['run', '--idle-minutes', '0', 'go']);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /--idle-minutes must be/);
+});

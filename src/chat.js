@@ -416,10 +416,11 @@ async function readAll(res) {
 }
 
 /** Lines of text, whole ones, however the bytes were cut up on the way. */
-async function* lines(res) {
+async function* lines(res, activity) {
   const decoder = new TextDecoder();
   let rest = '';
   for await (const bytes of res) {
+    activity?.();
     const all = (rest + decoder.decode(bytes, { stream: true })).split('\n');
     rest = all.pop();
     yield* all;
@@ -464,11 +465,11 @@ async function withRetries(tries, signal, attempt) {
 // What the names of errors inside a stream would have been as a status.
 const STATUS = { overloaded_error: 529, rate_limit_error: 429, invalid_request_error: 400, authentication_error: 401, permission_error: 403, not_found_error: 404, rate_limit_exceeded: 429, invalid_prompt: 400, invalid_encrypted_content: 400, request_too_large: 413, billing_error: 402 };
 
-async function readAnswer(to, res) {
+async function readAnswer(to, res, activity) {
   const reader = to.wire.reader();
   let other = '';
   let started = false;
-  for await (const line of lines(res)) {
+  for await (const line of lines(res, activity)) {
     if (!line.startsWith('data:')) {
       if (!started && other.length < 10_000) other += `${line}\n`;
       continue;
@@ -490,7 +491,7 @@ async function readAnswer(to, res) {
   return reader.result();
 }
 
-export async function chat({ provider, model, key, baseUrl, system, messages, tools, signal }) {
+export async function chat({ provider, model, key, baseUrl, system, messages, tools, signal, activity }) {
   const to = connect({ provider, model, key, baseUrl });
   const { service } = to;
   if (!to.key && service.keyUrl) throw new UserError(`${service.label} needs an API key. Get one at ${service.keyUrl}.`);
@@ -498,7 +499,7 @@ export async function chat({ provider, model, key, baseUrl, system, messages, to
   for (let again = false; ; again = true) {
     const body = JSON.stringify(to.wire.body({ service, model, system, messages, tools }));
     try {
-      return await withRetries(TRIES, signal, () => send(to, to.wire.path, { body, signal }, (res) => readAnswer(to, res)));
+      return await withRetries(TRIES, signal, () => send(to, to.wire.path, { body, signal }, (res) => readAnswer(to, res, activity)));
     } catch (e) {
       // The one refusal we can do something about ourselves.
       if (again || e.code !== 'thinking') throw e;

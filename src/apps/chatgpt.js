@@ -43,7 +43,7 @@ function ownPlan() {
   return env;
 }
 
-function start({ root, name, bin, store, extra = [], log }) {
+function start({ root, name, bin, store, extra = [], log, activity }) {
   const { command, args: server } = localServer(name, root);
   const set = (key, value) => ['-c', `mcp_servers.twinwork.${key}=${JSON.stringify(value)}`];
   const has = (...flags) => extra.some((a) => flags.some((f) => a === f || a.startsWith(`${f}=`)));
@@ -82,7 +82,7 @@ function start({ root, name, bin, store, extra = [], log }) {
         if (e.type === 'turn.failed') problem = e.error?.message ?? 'The turn failed.';
       };
       try {
-        await runTurn({ bin, args, cwd: root, env, input: prompt, onLine, log, signal });
+        await runTurn({ bin, args, cwd: root, env, input: prompt, onLine, log, activity, signal });
       } catch (e) {
         throw problem ? new Error(problem) : e;
       }

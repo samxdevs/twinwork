@@ -232,3 +232,66 @@ for (const ending of ['stop', 'finish', 'fail', 'off']) {
     s.updateTask('b', 1, 'doing');
   });
 }
+
+const hang = (signal) => new Promise((resolve) => {
+  const timer = setTimeout(resolve, 900, 'ran too long');
+  signal.addEventListener('abort', () => { clearTimeout(timer); resolve('stopped'); }, { once: true });
+});
+
+test('silence asks again after Keep waiting and stops just that AI', async () => {
+  const s = fresh();
+  const prompts = [];
+  const a = ai('a', (_, { signal }) => {
+    takeWork(s);
+    return hang(signal);
+  });
+  const b = ai('b', () => { doTasks(s, 'b'); return 'finished'; });
+  const results = await startRun(s, 'go', {
+    ais: [a, b], quietMs: 50, maxTurns: 1,
+    ask: async (q) => { prompts.push(q); return prompts.length === 1; },
+  }).done;
+  assert.deepEqual(prompts.map((q) => [q.from, q.kind]), [['a', 'silence'], ['a', 'silence']]);
+  assert.equal(results[0].ok, false);
+  assert.equal(results[1].text, 'finished');
+  assert.equal(s.state().tasks.get(1).owner, 'b');
+});
+
+test('an unattended quiet turn is stopped at the configured limit', async () => {
+  const s = fresh();
+  const a = ai('a', (_, { signal }) => hang(signal));
+  const [result] = await startRun(s, 'go', { ais: [a], idleMs: 50 }).done;
+  assert.equal(result.ok, false);
+  assert.match(result.text, /No sign of life/);
+});
+
+test('output and time waiting for permission do not count as silence', async () => {
+  const calls = [];
+  const a = ai('a', async (_, { ctx }) => {
+    for (let i = 0; i < 6; i++) {
+      await sleep(30);
+      ctx.log('progress');
+    }
+    return await ctx.ask({ title: 'permission' }) ? 'done' : 'denied';
+  });
+  const [r] = await startRun(fresh(), 'go', {
+    ais: [a], quietMs: 120,
+    ask: async (q) => { calls.push(q.title); await sleep(180); return true; },
+  }).done;
+  assert.deepEqual(calls, ['permission']);
+  assert.equal(r.text, 'done');
+});
+
+test('an obsolete silence question is withdrawn when output resumes', async () => {
+  let withdrawn = false;
+  const a = ai('a', async (_, { ctx }) => {
+    await sleep(150);
+    ctx.log('back');
+    return 'done';
+  });
+  const [r] = await startRun(fresh(), 'go', {
+    ais: [a], quietMs: 50,
+    ask: (q, signal) => new Promise((resolve) => signal.addEventListener('abort', () => { withdrawn = true; resolve(false); })),
+  }).done;
+  assert.equal(withdrawn, true);
+  assert.equal(r.ok, true);
+});

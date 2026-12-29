@@ -63,7 +63,7 @@ roster(store)              // -> Promise<Member[]>
 // Member: { name, label, kind: 'app'|'api', detail, found, on, install, start(ctx) -> Worker }
 
 // src/run.js
-startRun(store, goal, { ais: Member[], lead, maxTurns, ask })
+startRun(store, goal, { ais: Member[], lead, maxTurns, ask, interactive, quietMs, idleMs })
 // -> { members: Map<name, { state: 'working'|'idle'|'failed', text }>, done: Promise<[{ name, ok, text }]>, stop() }
 ```
 
@@ -88,13 +88,14 @@ The project lock also protects changes to the switches in `team.json`.
 Everything `run` can start looks like this, whatever is behind it.
 
 ```js
-start({ root, name, bin, extra, store, ask, log }) -> {
+start({ root, name, bin, extra, store, ask, log, activity }) -> {
   turn(prompt, { signal }) -> Promise<{ text }>   // text: its closing words. Rejects only if this AI can't continue.
   close()                                         // free everything; safe to call twice
 }
 ```
 
 - `ask({ from, title, detail }) -> Promise<boolean>` asks the person. It resolves to `false` when nobody is there to answer. Example: `{ from: 'gemini', title: 'wants to run a command', detail: 'npm test' }`.
+- `watchSilence` in `src/silence.js` counts app output, tool activity and API stream chunks. It ignores the API worker's own heartbeat. A question pauses the clock. The second argument to `ask` is an optional cancellation signal. A silence question (`kind: 'silence'`) disappears if the AI resumes. The default warning is at 10 minutes, or a stop at 30 minutes without an interactive terminal.
 - `log(text)` appends to `.twinwork/run/<name>.log`.
 - The same worker gets several turns and must remember the earlier ones.
 
@@ -277,7 +278,7 @@ Success without an answer is `{ "ok": true }`. A problem is a 4xx or 5xx with `{
   notes: [{ title, text, by }],
   messages: [{ id, at, from, to, text, quiet }],            // the latest 300
   run: { active, goal, results: [{ name, ok, text }] },
-  questions: [{ id, from, title, detail }],                 // waiting for the person
+  questions: [{ id, from, title, detail, kind? }],                 // waiting for the person
 }
 ```
 

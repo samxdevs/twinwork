@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { inbox, status } from './format.js';
+import { watchSilence } from './silence.js';
 import { currentRun, Store } from './store.js';
 
 const POLL_MS = 300;
@@ -34,7 +35,10 @@ const offer = (t) => `Task #${t.id} "${t.title}" is still open. Please do it now
 const unfinished = (t) => `Task #${t.id} "${t.title}" is still marked as yours and in progress. Finish it, or mark it blocked or todo and say why.`;
 const finalCheck = 'Every task is done. Check that the combined result works, run the tests if there are any, fix small problems, and finish with a short summary for the user. If you have checked all of it already, just give the summary.';
 
-export function startRun(store, goal, { ais, lead: leadName, maxTurns = 8, extra = {}, ask = async () => false, others = () => [] }) {
+export function startRun(store, goal, {
+  ais, lead: leadName, maxTurns = 8, extra = {}, others = () => [],
+  ask, interactive = !!ask, quietMs = 10 * 60_000, idleMs = 30 * 60_000,
+}) {
   const logs = path.join(store.dir, 'run');
   fs.mkdirSync(logs, { recursive: true });
 
@@ -69,10 +73,19 @@ export function startRun(store, goal, { ais, lead: leadName, maxTurns = 8, extra
     m.turns += 1;
     m.stop = new AbortController();
     const { name } = m.ai;
-    const log = (text) => fs.appendFileSync(path.join(logs, `${name}.log`), text);
+    m.watch = watchSilence({
+      name, stop: m.stop, ask: ask ?? (() => false), interactive, quietMs, idleMs,
+      lastSeen: () => m.ai.kind === 'api' ? 0 : store.lastSeen(name),
+    });
+    // Workers persist across turns, so callbacks must use the current clock.
+    const activity = () => m.watch.activity();
+    const log = (text) => {
+      activity();
+      fs.appendFileSync(path.join(logs, `${name}.log`), text);
+    };
     const turn = Promise.resolve().then(async () => {
       try {
-        m.worker ??= await m.ai.start({ root: store.root, name, extra: extra[name] ?? [], store, log, ask: (q) => ask({ from: name, ...q }) });
+        m.worker ??= await m.ai.start({ root: store.root, name, extra: extra[name] ?? [], store, log, activity, ask: (q) => m.watch.ask(q) });
         m.stop.signal.throwIfAborted();
         const { text } = await m.worker.turn(prompt, { signal: m.stop.signal });
         m.stop.signal.throwIfAborted();
@@ -81,15 +94,16 @@ export function startRun(store, goal, { ais, lead: leadName, maxTurns = 8, extra
       } catch (e) {
         if (stopped) {
           m.state = 'idle';
-        } else if (m.stop.signal.aborted) {
+        } else if (m.stop.signal.aborted && m.stop.signal.reason.name === 'AbortError') {
           m.state = 'idle';
           leave(m, 'was switched off');
         } else {
           m.state = 'failed';
-          m.text = e.message;
+          m.text = (m.stop.signal.reason ?? e).message;
           leave(m, 'stopped because of a problem');
         }
       } finally {
+        m.watch.close();
         store.releaseAuto(name);
         turns.delete(turn);
       }

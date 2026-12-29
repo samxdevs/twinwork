@@ -64,7 +64,7 @@ function ownPlan() {
   return env;
 }
 
-function start({ root, name, bin, extra = [], log }) {
+function start({ root, name, bin, extra = [], log, activity }) {
   const id = randomUUID();
   const has = (flag) => extra.some((a) => a === flag || a.startsWith(`${flag}=`));
   const env = ownPlan();
@@ -92,7 +92,7 @@ function start({ root, name, bin, extra = [], log }) {
         if (e.type === 'result') last = e;
       };
       try {
-        await runTurn({ bin, args, cwd: root, env, input: prompt, onLine, log, signal });
+        await runTurn({ bin, args, cwd: root, env, input: prompt, onLine, log, activity, signal });
       } catch (e) {
         throw last?.is_error && last.result ? new Error(last.result) : e;
       }

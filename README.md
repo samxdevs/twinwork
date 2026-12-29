@@ -71,6 +71,12 @@ twinwork add --name myapp --command "myapp acp"
 
 `twinwork list` shows what was found on your computer.
 
+## If an AI goes quiet
+
+After 10 minutes without a sign of life, choose **Keep waiting** or **Stop this AI**. The others can keep working. Time spent waiting for your answer doesn't count. A long turn can continue as long as the AI keeps reporting progress.
+
+When `twinwork run` has no interactive terminal, it stops a silent AI after 30 minutes. Use `--idle-minutes 60` to give it an hour.
+
 ## When a run ends
 
 Finished tasks stay on the board. If an AI stops, fails or is switched off, its unfinished work and files are free for the team to take. If twinwork quits unexpectedly, open the project again to free work from that run. This leaves claims from separate app windows alone.
@@ -133,6 +139,7 @@ Options for `run`:
 | `--with claude,chatgpt` | Use only these AIs |
 | `--lead <name>` | Choose who plans |
 | `--max-turns <n>` | How many times each AI can be started or woken. The default is 8 |
+| `--idle-minutes <n>` | Minutes of silence before stopping an AI without an interactive terminal |
 | `--allow-commands` | Don't ask before an AI without a sandbox runs a command |
 | `--args "claude: --model opus"` | Pass extra options to one app |
 

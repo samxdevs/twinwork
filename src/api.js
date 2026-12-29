@@ -112,7 +112,7 @@ const brief = (text, max = 200) => {
   return line.length > max ? `${line.slice(0, max)}... (${text.length} characters)` : line;
 };
 
-export function apiWorker({ ai, root, name, store, ask, log = () => {}, chat, toolset }) {
+export function apiWorker({ ai, root, name, store, ask, activity, log = () => {}, chat, toolset }) {
   const history = [];
   let limit = HISTORY_CHARS;
   let system;
@@ -183,7 +183,7 @@ export function apiWorker({ ai, root, name, store, ask, log = () => {}, chat, to
       let answer;
       try {
         answer = await unlessStopped(() =>
-          chat({ provider: ai.provider, model: ai.model, key: ai.key, baseUrl: ai.baseUrl, system, messages: history, tools: tools.specs, signal }));
+          chat({ provider: ai.provider, model: ai.model, key: ai.key, baseUrl: ai.baseUrl, system, messages: history, tools: tools.specs, signal, activity }));
       } catch (e) {
         if (e.code !== 'too_long') throw e;
         limit = size(history) * 0.75;

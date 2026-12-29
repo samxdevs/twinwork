@@ -35,6 +35,7 @@ Options for run
   --with claude,gemini        only these AIs
   --lead <name>               who plans (default: the first one that is on)
   --max-turns <n>             times each AI can be started or woken (default: 8)
+  --idle-minutes <n>          stop after this much silence without a terminal (default: 30)
   --allow-commands            don't ask before an AI without a sandbox runs a command
   --args "claude: --model x"  extra options for one of the apps
 
@@ -122,9 +123,11 @@ const commands = {
   },
 
   async run() {
-    const { values, positionals } = options({ with: text, lead: text, 'max-turns': text, 'allow-commands': { type: 'boolean' }, args: { ...text, multiple: true } }, true);
+    const { values, positionals } = options({ with: text, lead: text, 'max-turns': text, 'idle-minutes': text, 'allow-commands': { type: 'boolean' }, args: { ...text, multiple: true } }, true);
     const goal = positionals.join(' ').trim();
     if (!goal) throw new UserError('Say what you want done, for example: twinwork run "add a dark mode toggle"');
+    const idleMinutes = Number(values['idle-minutes'] ?? 30);
+    if (!Number.isSafeInteger(idleMinutes) || idleMinutes < 1) throw new UserError('--idle-minutes must be a whole number, 1 or more.');
     const maxTurns = Number(values['max-turns'] ?? 8);
     if (!Number.isInteger(maxTurns) || maxTurns < 1) throw new UserError('--max-turns must be a whole number, 1 or more.');
 
@@ -157,18 +160,35 @@ const commands = {
     console.log(`${process.stdin.isTTY ? 'Type a message at any time to talk to them. ' : ''}Ctrl+C stops them.\n`);
 
     const waiting = [];
-    const show = () => waiting.length && console.log(`\n${who(waiting[0].from)} ${waiting[0].title}:\n\n  ${waiting[0].detail}\n\nType y to allow it, n to refuse.\n`);
-    const ask = (q) => {
+    const show = () => {
+      const q = waiting[0];
+      if (!q) return;
+      const choices = q.kind === 'silence' ? 'y to keep waiting, n to stop this AI' : 'y to allow it, n to refuse';
+      console.log(`\n${who(q.from)} ${q.title}\n${q.detail ?? ''}\nType ${choices}.\n`);
+    };
+    const ask = (q, signal) => {
+      if (signal?.aborted) return Promise.resolve(false);
       if (values['allow-commands'] && q.title === 'wants to run a command') return Promise.resolve(true);
       if (!process.stdin.isTTY) return Promise.resolve(false);
       return new Promise((resolve) => {
-        waiting.push({ ...q, resolve });
+        const item = { ...q, resolve(answer) {
+          signal?.removeEventListener('abort', cancel);
+          resolve(answer);
+        } };
+        const cancel = () => {
+          const i = waiting.indexOf(item);
+          if (i >= 0) waiting.splice(i, 1);
+          item.resolve(false);
+          if (i === 0) show();
+        };
+        signal?.addEventListener('abort', cancel, { once: true });
+        waiting.push(item);
         if (waiting.length === 1) show();
       });
     };
 
     const stopFollowing = follow(store);
-    const run = startRun(store, goal, { ais, lead: values.lead, maxTurns, extra, ask });
+    const run = startRun(store, goal, { ais, lead: values.lead, maxTurns, extra, ask, interactive: !!process.stdin.isTTY, idleMs: idleMinutes * 60_000 });
     let interrupted = false;
     const interrupt = () => {
       if (interrupted) process.exit(130);
