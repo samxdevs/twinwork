@@ -168,14 +168,21 @@ export class Store {
   tx(fn) {
     this.#lock();
     try {
-      return fn(this.state(), (e) => this.#append(e));
+      const state = this.state();
+      const run = currentRun();
+      return fn(state, (e) => {
+        if (['claim', 'release', 'task', 'task_set'].includes(e.t)) {
+          if (run && !state.runs.has(run)) throw new UserError('This run has ended.');
+          e.run = run;
+        }
+        this.#append(e);
+      });
     } finally {
       fs.rmSync(this.lockDir, { recursive: true, force: true });
     }
   }
 
   #append(e) {
-    if (['claim', 'release', 'task', 'task_set'].includes(e.t)) e.run = currentRun();
     const fd = fs.openSync(this.log, 'a+');
     try {
       const { size } = fs.fstatSync(fd);

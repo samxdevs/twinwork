@@ -161,3 +161,18 @@ test('both switches wait for an in-progress settings change', async () => {
     assert.equal(s.paused(), change.includes('Paused'));
   }
 });
+
+test('a late tool call cannot reclaim work after the run ended', async () => {
+  const s = fresh();
+  let finish;
+  let late;
+  const gate = new Promise((resolve) => { finish = resolve; });
+  await s.withWorkers(['a'], async () => {
+    s.addTasks('a', [{ title: 'work', files: ['late'] }]);
+    late = gate.then(() => s.updateTask('a', 1, 'doing'));
+  });
+  finish();
+  await assert.rejects(late, /run has ended/);
+  assert.equal(s.state().tasks.get(1).status, 'todo');
+  assert.deepEqual(s.state().claims, []);
+});

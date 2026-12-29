@@ -280,3 +280,28 @@ if (!args.includes('resume')) {
   assert.match(r.stdout, /resumed safely/);
   assert.equal(new Store(root).state().tasks.size, 1);
 });
+
+test('ending a CLI run stops the app and its child and frees their work', { skip: process.platform === 'win32' }, async () => {
+  const root = tmp();
+  const s = new Store(root);
+  const codex = stub(root, 'codex', `
+import { spawn } from 'node:child_process';
+store.addTasks('chatgpt', [{ title: 'unfinished', files: ['task.js'] }]);
+store.updateTask('chatgpt', 1, 'doing');
+store.claim('chatgpt', ['manual.js']);
+const child = spawn(process.execPath, ['-e', "process.on('SIGTERM', () => {}); console.log(process.pid); setTimeout(() => {}, 10000)"]);
+child.stdout.once('data', () => fs.writeFileSync('started', JSON.stringify([process.pid, child.pid])));
+`);
+  const run = spawn(process.execPath, [CLI, 'run', '--with', 'chatgpt', 'go'], {
+    cwd: root, env: { ...ENV, TWINWORK_CODEX: codex }, timeout: 7000,
+  });
+  const ended = new Promise((resolve) => run.once('close', resolve));
+  for (let i = 0; i < 150 && !fs.existsSync(path.join(root, 'started')); i++) await new Promise((r) => setTimeout(r, 25));
+  const pids = JSON.parse(read(root, 'started'));
+  assert.equal(s.state().tasks.get(1).status, 'doing');
+  run.kill('SIGTERM');
+  assert.equal(await ended, 130);
+  assert.equal(s.state().tasks.get(1).status, 'todo');
+  assert.deepEqual(s.state().claims, []);
+  for (const pid of pids) assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+});

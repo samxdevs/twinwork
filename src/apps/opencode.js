@@ -166,16 +166,24 @@ export function askingRules(configs, agent) {
 }
 
 /** Settings that make opencode, or an app built from it, ask first. They go in an agent of our own: only there do we control the order. */
-export async function askFirst({ bin, root }, { variable, agent, experimental }) {
+export async function askFirst({ bin, root, signal }, { variable, agent, experimental }) {
   const env = { ...process.env };
   let text = '';
   let configs;
+  const stop = new AbortController();
+  const abort = () => stop.abort();
+  const timer = setTimeout(abort, 30_000);
+  signal?.addEventListener('abort', abort, { once: true });
+  if (signal?.aborted) abort();
   try {
-    await runTurn({ bin, args: ['debug', 'config'], cwd: root, env, onLine: (l) => (text += `${l}\n`), signal: AbortSignal.timeout(30_000) });
+    await runTurn({ bin, args: ['debug', 'config'], cwd: root, env, onLine: (l) => (text += `${l}\n`), signal: stop.signal });
     const found = JSON.parse(text);
     configs = Array.isArray(found) ? found.map((s) => s.info).filter(Boolean) : [found]; // version 2 lists each file, version 1 the result
   } catch {
     throw new UserError(`Couldn't read the settings of ${path.basename(bin)}, so it wasn't started. Run \`${path.basename(bin)} debug config\` in this folder to see what is wrong.`);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
   }
   const usual = configs.map((c) => c.default_agent).filter(Boolean).at(-1) ?? agent;
   const own = JSON.parse(env[variable] || '{}');

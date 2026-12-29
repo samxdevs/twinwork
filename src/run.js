@@ -36,10 +36,27 @@ const offer = (t) => `Task #${t.id} "${t.title}" is still open. Please do it now
 const unfinished = (t) => `Task #${t.id} "${t.title}" is still marked as yours and in progress. Finish it, or mark it blocked or todo and say why.`;
 const finalCheck = 'Every task is done. Check that the combined result works, run the tests if there are any, fix small problems, and finish with a short summary for the user. If you have checked all of it already, just give the summary.';
 
+// An app gets time to acknowledge cancellation and stop its children.
+// Never wait forever for a missing reply from a broken connector.
+async function cancellable(work, signal, cancelMs) {
+  let timer;
+  let cancel;
+  const cancelled = new Promise((_, reject) => {
+    cancel = () => { timer = setTimeout(reject, cancelMs, signal.reason); };
+    signal.addEventListener('abort', cancel, { once: true });
+  });
+  try {
+    return await Promise.race([work(), cancelled]);
+  } finally {
+    signal.removeEventListener('abort', cancel);
+    clearTimeout(timer);
+  }
+}
+
 export function startRun(store, goal, {
   ais, lead: leadName, maxTurns = 8, extra = {}, others = () => [],
   signIn = (ai) => ai.account.signIn(), retryMs = [2000, 5000, 10000],
-  ask, interactive = !!ask, quietMs = 10 * 60_000, idleMs = 30 * 60_000,
+  ask, interactive = !!ask, quietMs = 10 * 60_000, idleMs = 30 * 60_000, cancelMs = 5000,
 }) {
   const logs = path.join(store.dir, 'run');
   fs.mkdirSync(logs, { recursive: true });
@@ -52,6 +69,7 @@ export function startRun(store, goal, {
   }
   let planner = members.get(leadName) ?? members.values().next().value;
   let stopped = false;
+  let cleanupError;
   let checked = false;
   const turns = new Set();
 
@@ -61,12 +79,19 @@ export function startRun(store, goal, {
   const website = () => others().filter((w) => store.isOn(w.name));
   const available = (name) => (members.has(name) ? usable(members.get(name)) : website().some((w) => w.name === name));
 
-  function leave(m, why) {
+  async function close(m) {
+    const worker = m.worker;
+    m.worker = null;
+    await worker?.close();
+  }
+
+  async function leave(m, why) {
+    await close(m);
     m.left = true;
     store.freeWorker(m.ai.name);
     // Quiet: anyone waiting for a reply hears it, nobody is woken just for this.
     store.send('twinwork', `${m.ai.name} ${why} and won't reply. Carry on without them.`, { quiet: true });
-    if (m === planner) planner = all().find(usable) ?? planner;
+    if (m === planner) planner = all().find((other) => other !== m && usable(other)) ?? planner;
   }
 
   function begin(m, prompt) {
@@ -75,6 +100,7 @@ export function startRun(store, goal, {
     m.turns += 1;
     m.stop = new AbortController();
     const { name } = m.ai;
+    const { signal } = m.stop;
     m.watch = watchSilence({
       name, stop: m.stop, ask: ask ?? (() => false), interactive, quietMs, idleMs,
       lastSeen: () => m.ai.kind === 'api' ? 0 : store.lastSeen(name),
@@ -87,24 +113,33 @@ export function startRun(store, goal, {
     };
     const turn = Promise.resolve().then(async () => {
       try {
-        const { text } = await attemptTurn(m, prompt, { store, goal, retryMs, signIn, interactive }, async (input) => {
-          m.worker ??= await m.ai.start({ root: store.root, name, extra: extra[name] ?? [], store, log, activity, ask: (q) => m.watch.ask(q) });
-          m.stop.signal.throwIfAborted();
-          return m.worker.turn(input, { signal: m.stop.signal });
+        const work = () => attemptTurn(m, prompt, { store, goal, retryMs, signIn, interactive }, async (input) => {
+          if (!m.worker) {
+            const worker = await m.ai.start({
+              root: store.root, name, extra: extra[name] ?? [], store, log, activity, signal, ask: (q) => m.watch.ask(q),
+            });
+            if (signal.aborted) {
+              await worker.close();
+              throw signal.reason;
+            }
+            m.worker = worker;
+          }
+          return m.worker.turn(input, { signal });
         });
-        m.stop.signal.throwIfAborted();
+        const { text } = await cancellable(work, signal, cancelMs);
+        signal.throwIfAborted();
         if (text) m.text = text;
         m.state = 'idle';
       } catch (e) {
         if (stopped) {
           m.state = 'idle';
-        } else if (m.stop.signal.aborted && m.stop.signal.reason.name === 'AbortError') {
+        } else if (signal.reason?.name === 'AbortError') {
+          await leave(m, 'was switched off');
           m.state = 'idle';
-          leave(m, 'was switched off');
         } else {
+          m.text = (signal.reason ?? e).message;
+          await leave(m, 'stopped because of a problem');
           m.state = 'failed';
-          m.text = (m.stop.signal.reason ?? e).message;
-          leave(m, 'stopped because of a problem');
         }
       } finally {
         m.watch.close();
@@ -113,6 +148,11 @@ export function startRun(store, goal, {
       }
     });
     turns.add(turn);
+    // A failed cleanup must not leave the scheduler waiting for this turn.
+    turn.catch((error) => {
+      cleanupError ??= error;
+      stopped = true;
+    });
   }
 
   /** The next thing for an AI that is free, or null. */
@@ -183,7 +223,7 @@ export function startRun(store, goal, {
       for (const m of all()) {
         if (!m.turns || m.left || store.isOn(m.ai.name)) continue;
         if (m.state === 'working') m.stop.abort();
-        else leave(m, 'was switched off');
+        else await leave(m, 'was switched off');
       }
       const s = store.state();
       const free = all().filter((m) => m.state === 'idle' && m.turns < maxTurns && usable(m));
@@ -208,8 +248,10 @@ export function startRun(store, goal, {
     } finally {
       for (const m of all()) if (m.state === 'working') m.stop.abort();
       await Promise.allSettled(turns);
-      await Promise.all(all().map((m) => m.worker?.close()));
+      const closed = await Promise.allSettled(all().map(close));
+      for (const result of closed) if (result.status === 'rejected') cleanupError ??= result.reason;
     }
+    if (cleanupError) throw cleanupError;
     return all().filter((m) => m.turns).map((m) => ({ name: m.ai.name, ok: m.state !== 'failed', text: m.text }));
   }
 

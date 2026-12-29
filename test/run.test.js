@@ -358,3 +358,25 @@ test('a signed-out app rejoins only after the person agrees and sign-in succeeds
     else assert.equal(run.members.get('a').failure, 'signed_out');
   }
 });
+
+test('a failed app closes before its work passes to a teammate', async () => {
+  const s = fresh();
+  let closed = false;
+  const a = ai('a', () => { takeWork(s); throw new Error('bad request'); });
+  const start = a.start;
+  a.start = async (ctx) => ({ ...await start(ctx), async close() { await sleep(30); closed = true; } });
+  const b = ai('b', () => {
+    if (!closed) return 'app still running';
+    doTasks(s, 'b');
+    return 'finished';
+  });
+  const [, result] = await startRun(s, 'go', { ais: [a, b] }).done;
+  assert.equal(result.text, 'finished');
+});
+
+test('a worker that ignores cancellation cannot hang an unattended run', async () => {
+  const a = ai('a', () => new Promise(() => {}));
+  const run = startRun(fresh(), 'go', { ais: [a], idleMs: 50, cancelMs: 100 });
+  const result = await Promise.race([run.done, sleep(1000).then(() => null)]);
+  assert.equal(result?.[0].ok, false);
+});

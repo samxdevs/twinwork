@@ -81,6 +81,9 @@ Async calls carry the ID through `AsyncLocalStorage`, apps and hooks through
 releases matching claims and clears unfinished owners. Blocked tasks keep
 their reason. Old logs and independently opened windows have no run ID.
 On startup `recover()` only closes runs whose process no longer exists.
+Worker shutdown precedes handoff. A turn that ignores cancellation gets
+five seconds to settle before the runner closes its worker. Late tool calls
+cannot take new tasks or file claims after the run ends.
 The project lock also protects changes to the switches in `team.json`.
 
 ## Worker: an AI that can be given a turn
@@ -88,7 +91,7 @@ The project lock also protects changes to the switches in `team.json`.
 Everything `run` can start looks like this, whatever is behind it.
 
 ```js
-start({ root, name, bin, extra, store, ask, log, activity }) -> {
+start({ root, name, bin, extra, store, ask, log, activity, signal }) -> {
   turn(prompt, { signal }) -> Promise<{ text }>   // text: its closing words. Rejects only if this AI can't continue.
   close()                                         // free everything; safe to call twice
 }
