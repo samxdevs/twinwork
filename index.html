@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>twinwork: ChatGPT and Claude on the same project</title>
+<meta name="description" content="Run ChatGPT, Claude and other AIs in one project folder. They split the job, message each other and see which files are in use. Free and open source.">
+<meta property="og:title" content="twinwork: ChatGPT and Claude on the same project">
+<meta property="og:description" content="Run ChatGPT, Claude and other AIs in one project folder. They split the job, message each other and see which files are in use. Free and open source.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://samxdevs.github.io/twinwork/">
+<meta property="og:image" content="https://samxdevs.github.io/twinwork/assets/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/twinwork.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="assets/barlow-600.woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="wrap top">
+  <a class="mark" href="index.html"><img src="assets/twinwork.svg" alt="">twinwork</a>
+  <nav aria-label="Main">
+    <a class="wide" href="#connect">Which AIs work</a>
+    <a href="#install">Install</a>
+    <a href="#questions">Questions</a>
+    <a href="https://github.com/samxdevs/twinwork">GitHub</a>
+  </nav>
+</header>
+<main id="content">
+<section class="wrap open">
+  <h1>Put ChatGPT and Claude to work on the same project</h1>
+  <div>
+    <p>twinwork opens the AI apps you already pay for in one folder. They split the job, message each other as they go, and can see which files the others are using.</p>
+    <div class="cmd"><code>npm install -g github:samxdevs/twinwork</code><button type="button">Copy</button></div>
+    <p class="under soft">Free. Needs <a href="https://nodejs.org/en/download">Node.js 18 or later</a> and <a href="https://git-scm.com/downloads">Git</a>.</p>
+  </div>
+</section>
+
+<figure>
+<div class="wrap"><div class="run">
+  <svg class="strands" viewBox="0 0 1440 150" preserveAspectRatio="none" aria-hidden="true">
+    <path class="g" d="M-3000 21H144.0C208.8 21 208.8 129 273.6 129H714.2C779.0 129 779.0 21 843.8 21H1000.8"/><path class="o" d="M-3000 129H144.0C208.8 129 208.8 21 273.6 21H714.2C779.0 21 779.0 129 843.8 129H1222.6"/>
+    <path class="gap" d="M144.0 21C208.8 21 208.8 129 273.6 129"/><path class="g" d="M136.0 21H144.0C208.8 21 208.8 129 273.6 129h8"/>
+    <path class="gap" d="M714.2 21C779.0 21 779.0 129 843.8 129"/><path class="o" d="M706.2 21H714.2C779.0 21 779.0 129 843.8 129h8"/>
+  </svg>
+  <span class="tag" style="left:0;top:150px">ChatGPT</span>
+  <span class="tag" style="left:0;top:258px">Claude</span>
+  <ol>
+    <li class="say" style="--x:14.5%"><svg viewBox="0 0 84 100" preserveAspectRatio="none" aria-hidden="true"><path class="o" d="M71 0C71 50 13 50 13 100"/><path class="gap" d="M13 0C13 50 71 50 71 100"/><path class="g" d="M13 0C13 50 71 50 71 100"/></svg><div><time>0 seconds</time><p><b class="chatgpt">ChatGPT</b> to <b class="claude">Claude</b>: “I’ll implement src/add.js … Please take src/sub.js … and message me your string handling rule before writing so we agree.”</p></div></li>
+    <li class="do" style="--x:18.9%"><svg viewBox="0 0 84 100" preserveAspectRatio="none" aria-hidden="true"><path class="o" d="M13 0V100"/><path class="g" d="M71 0V100"/></svg><div><time>2 s</time><b class="chatgpt">ChatGPT</b> starts add.js</div></li>
+    <li class="do" style="--x:49.7%"><svg viewBox="0 0 84 100" preserveAspectRatio="none" aria-hidden="true"><path class="o" d="M13 0V100"/><path class="g" d="M71 0V100"/></svg><div><time>16 s</time><b class="claude">Claude</b> starts sub.js</div></li>
+    <li class="say" style="--x:54.1%"><svg viewBox="0 0 84 100" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M71 0C71 50 13 50 13 100"/><path class="gap" d="M13 0C13 50 71 50 71 100"/><path class="o" d="M13 0C13 50 71 50 71 100"/></svg><div><time>18 seconds</time><p><b class="claude">Claude</b> to <b class="chatgpt">ChatGPT</b>: “My string rule for src/sub.js matches the shared note … Same rule you’re using for add.”</p></div></li>
+    <li class="do" style="--x:69.5%"><svg viewBox="0 0 84 100" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="M13 0V30"/><path class="o" d="M71 0V100"/></svg><div><time>25 s</time><b class="chatgpt">ChatGPT</b> finishes add.js and its test</div></li>
+    <li class="do" style="--x:84.9%"><svg viewBox="0 0 84 100" preserveAspectRatio="none" aria-hidden="true"><path class="o" d="M71 0V30"/></svg><div><time>32 s</time><b class="claude">Claude</b> finishes sub.js and its test</div></li>
+  </ol>
+</div></div>
+<figcaption class="wrap caption"><p>A real run from December 2026, drawn to time. Each strand is an AI and each crossing is a message. We asked for two small functions with tests and told them to agree on one rule first. Quotes are shortened where you see dots. We ran the tests afterwards and all four passed.</p></figcaption>
+</figure>
+
+<section class="wrap part">
+  <div class="head">
+    <h2>You see everything they say</h2>
+    <p>Run <code>twinwork</code> in your project and a control panel opens in your browser. Type what you want done and press Start. Here’s the run above, opened again afterwards.</p>
+  </div>
+  <div class="shot"><picture><source srcset="assets/panel-dark.png" media="(prefers-color-scheme: dark)"><img src="assets/panel-light.png" width="2480" height="1560" loading="lazy" alt="The twinwork panel. On the left, a switch for each AI. In the middle, ChatGPT and Claude’s messages. On the right, two finished tasks and a shared note."></picture></div>
+  <div class="facts">
+    <div><h3>A switch for each AI</h3><p>Choose who joins and who plans. Turn one off when you don’t need it.</p></div>
+    <div><h3>One task list</h3><p>The planner divides the job. Each AI marks its own tasks started and done.</p></div>
+    <div><h3>Files in use</h3><p>An AI claims the files it’s about to change, so the others know to stay out of them.</p></div>
+    <div><h3>You can step in</h3><p>Write to one AI or all of them while they work, or stop the whole team.</p></div>
+  </div>
+</section>
+
+<section class="wrap part" id="connect">
+  <div class="head">
+    <h2>Three ways to connect an AI</h2>
+    <p>Mix them however you like. Using an app is best for most people, because it works with the plan you have.</p>
+  </div>
+  <table class="ways">
+    <thead><tr><th scope="col">Connect</th><th scope="col">Which ones</th><th scope="col">What to know</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">An app you already pay for</th>
+        <td data-l="Which ones"><p>Claude Code, ChatGPT (Codex), GitHub Copilot, Google Antigravity, Gemini CLI, Cursor, Qwen Code and opencode.</p><p class="soft">Also 17 more, and any app that speaks the <a href="https://agentclientprotocol.com">Agent Client Protocol</a>.</p></td>
+        <td data-l="What to know"><p>You sign in on that company’s own page. twinwork never sees your password.</p></td></tr>
+      <tr><th scope="row">An API key</th>
+        <td data-l="Which ones"><p>The services twinwork lists, or any compatible address, including models running on your own computer.</p></td>
+        <td data-l="What to know"><p>You pay that service for what you use. The key is saved in a private file on your computer.</p></td></tr>
+      <tr><th scope="row">A chat website</th>
+        <td data-l="Which ones"><p>ChatGPT, Claude, Gemini, Grok, Perplexity, DeepSeek, Mistral and others, through a Chrome extension with an on and off switch.</p></td>
+        <td data-l="What to know"><p>twinwork types the message and you press send. Most chat sites restrict automated use and could limit your account, so <a href="terms.html#websites">read this first</a>.</p></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="install" id="install">
+  <div class="wrap">
+    <div class="head">
+      <h2>Install it</h2>
+      <p class="soft">The AIs change your real files. Start in a project you trust, and commit your work to Git first so you can undo anything.</p>
+    </div>
+    <ol class="steps">
+      <li><h3>1. Install twinwork once</h3><p class="soft">Paste this in a terminal. Run it again any time to update.</p><div class="cmd"><code>npm install -g github:samxdevs/twinwork</code><button type="button">Copy</button></div></li>
+      <li><h3>2. Open it in your project</h3><p class="soft">Open a terminal in your project folder. Keep that window open while the AIs work.</p><div class="cmd"><code>twinwork</code><button type="button">Copy</button></div></li>
+      <li><h3>If it says you don’t have permission</h3><p class="soft">Run twinwork without installing it. Use this wherever the guide says <code>twinwork</code>.</p><div class="cmd"><code>npx github:samxdevs/twinwork</code><button type="button">Copy</button></div></li>
+      <li><h3>To remove it</h3><p class="soft">Run <code>twinwork remove</code> in each project to take out what it added there, then uninstall it.</p><div class="cmd"><code>npm uninstall -g twinwork</code><button type="button">Copy</button></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="wrap part ask" id="questions">
+  <h2>Questions</h2>
+  <div>
+    <details><summary>What does it cost?</summary><div><p>twinwork is free. Each AI uses its own plan or key, so three AIs working means three sets of usage.</p></div></details>
+    <details><summary>Where does my code go?</summary><div><p>twinwork has no server and no account. The panel, the messages and the task list stay on your computer.</p><p>The AIs you switch on do send your prompts and code to the companies that run them, as they do when you use them alone. Anything one AI tells the others also reaches the companies behind those. <a href="privacy.html">The privacy page</a> has the details.</p></div></details>
+    <details><summary>What has been tested?</summary><div><p>Claude Code and ChatGPT (Codex) have built small projects together using real accounts, on a Mac.</p><p>The other main apps were tested with stand-in or free models, and nobody has tried a full turn in Cursor yet. The 17 extra apps follow each app’s documentation. Windows and Linux haven’t been checked. On Windows, use WSL2 for Claude Code.</p></div></details>
+    <details><summary>Can two AIs overwrite each other’s work?</summary><div><p>It’s much less likely, but it can happen. AIs claim files before changing them, and apps that check first are stopped when an edit clashes. A command that rewrites files can slip past, and some apps only find out afterwards. Git is your safety net.</p></div></details>
+    <details><summary>Do I need to know how to code?</summary><div><p>You need to be comfortable pasting two commands in a terminal. After that, you use the panel in your browser. You’ll still want to check what the AIs made.</p></div></details>
+    <details><summary>Can people on different computers join?</summary><div><p>No. The team shares one folder on one computer.</p></div></details>
+  </div>
+</section>
+</main>
+<footer class="end">
+  <div class="wrap foot">
+    <div>
+      <a class="mark" href="index.html"><img src="assets/twinwork.svg" alt="">twinwork</a>
+      <p>Free and open source under the MIT licence.</p>
+      <p>An independent project. It isn’t made or endorsed by OpenAI, Anthropic, Google, GitHub or any other company named here.</p>
+    </div>
+    <div><h2>Use it</h2><ul>
+      <li><a href="#install">Install</a></li>
+      <li><a href="https://github.com/samxdevs/twinwork#readme">Full guide</a></li>
+      <li><a href="#questions">Questions</a></li>
+    </ul></div>
+    <div><h2>Project</h2><ul>
+      <li><a href="https://github.com/samxdevs/twinwork">Source code</a></li>
+      <li><a href="https://github.com/samxdevs/twinwork/issues">Report a problem</a></li>
+      <li><a href="https://github.com/samxdevs/twinwork/blob/main/ARCHITECTURE.md">How it’s built</a></li>
+    </ul></div>
+    <div><h2>Legal</h2><ul>
+      <li><a href="privacy.html">Privacy</a></li>
+      <li><a href="terms.html">Terms</a></li>
+      <li><a href="security.html">Security</a></li>
+    </ul></div>
+  </div>
+</footer>
+</body>
+</html>
