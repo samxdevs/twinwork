@@ -1,5 +1,5 @@
 // Runs one program for one turn and hands back its output line by line.
-import { spawn } from 'node:child_process';
+import { launchGroup } from './process-group.js';
 
 /** Not readline: it also splits on U+2028, which JSON leaves as it is inside strings. */
 export function eachLine(stream, fn) {
@@ -16,10 +16,9 @@ export function eachLine(stream, fn) {
 
 export function runTurn({ bin, args = [], cwd, env = process.env, input = '', onLine = () => {}, log = () => {}, signal }) {
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] });
-    const stop = () => child.kill();
+    if (signal?.aborted) return reject(new Error('Stopped.'));
+    const { child, stop, settled } = launchGroup(bin, args, { cwd, env });
     signal?.addEventListener('abort', stop, { once: true });
-    if (signal?.aborted) stop();
 
     let err = '';
     child.stderr.on('data', (d) => {
@@ -32,13 +31,13 @@ export function runTurn({ bin, args = [], cwd, env = process.env, input = '', on
     });
 
     child.on('error', reject);
-    child.on('close', (code) => {
+    child.on('close', async (code) => {
+      await settled;
       signal?.removeEventListener('abort', stop);
       if (signal?.aborted) reject(new Error('Stopped.'));
       else if (code === 0) resolve();
       else reject(new Error(err.trim().split('\n').slice(-5).join('\n') || `It exited with code ${code}.`));
     });
-    child.stdin.on('error', () => {}); // it exited before reading; 'close' says why
     child.stdin.end(input);
   });
 }

@@ -9,7 +9,7 @@
 //     read: ({ code, out }) => ({ in: true, plan: 'Claude Pro' }) or null if it can't tell,
 //     env: () => ({ ... }),              // optional: the same environment the app gets when it works for us
 //   }
-import { spawn } from 'node:child_process';
+import { launchGroup } from './process-group.js';
 import os from 'node:os';
 
 const STATUS_MS = 15_000;
@@ -19,18 +19,7 @@ const WINDOWS = process.platform === 'win32';
 function run(bin, args, env) {
   // npm installs .cmd files on Windows, which only start through the shell. Our arguments are fixed words.
   const shell = WINDOWS && /\.(cmd|bat)$/i.test(bin);
-  // Its own process group, so that stopping it also stops whatever it started.
-  const child = spawn(shell ? `"${bin}"` : bin, args, { cwd: os.homedir(), env, shell, detached: !WINDOWS, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
-  child.stdin.on('error', () => {}); // it doesn't have to read
-  const stop = () => {
-    try {
-      if (WINDOWS) spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { windowsHide: true });
-      else process.kill(-child.pid);
-    } catch {
-      // it has already gone
-    }
-  };
-  return { child, stop };
+  return launchGroup(bin, args, { cwd: os.homedir(), env, shell });
 }
 
 /** { state: 'in' | 'out' | 'unknown', plan }. Never fails. */
@@ -39,10 +28,10 @@ export function signedIn({ status, read, env = () => process.env }, bin) {
   if (!status) return Promise.resolve(unknown);
   return new Promise((resolve) => {
     let out = '';
-    const { child, stop } = run(bin, status, env());
+    const { child, stop, settled } = run(bin, status, env());
     const timer = setTimeout(() => {
       stop();
-      resolve(unknown);
+      resolve(settled.then(() => unknown));
     }, STATUS_MS);
     child.stdin.end();
     for (const s of [child.stdout, child.stderr]) s.on('data', (d) => (out += d));
@@ -54,7 +43,7 @@ export function signedIn({ status, read, env = () => process.env }, bin) {
       } catch {
         // not the answer we know
       }
-      resolve(found ? { state: found.in ? 'in' : 'out', plan: (found.in && found.plan) || '' } : unknown);
+      resolve(settled.then(() => found ? { state: found.in ? 'in' : 'out', plan: (found.in && found.plan) || '' } : unknown));
     };
     child.on('error', () => finish(null));
     child.on('close', finish);
@@ -63,7 +52,7 @@ export function signedIn({ status, read, env = () => process.env }, bin) {
 
 /** Opens the app's sign-in page. done: whether it says it worked. url(): the same page, for when no browser opened. */
 export function signIn({ login, env = () => process.env }, bin, { limit = LOGIN_MS } = {}) {
-  const { child, stop } = run(bin, login, env());
+  const { child, stop, settled } = run(bin, login, env());
   let out = '';
   let url = null;
   const done = new Promise((resolve) => {
@@ -79,7 +68,7 @@ export function signIn({ login, env = () => process.env }, bin, { limit = LOGIN_
     }
     const finish = (ok) => {
       clearTimeout(timer);
-      resolve(ok);
+      resolve(settled.then(() => ok));
     };
     child.on('error', () => finish(false));
     child.on('close', (code) => finish(code === 0));

@@ -67,6 +67,12 @@ startRun(store, goal, { ais: Member[], lead, maxTurns, ask })
 // -> { members: Map<name, { state: 'working'|'idle'|'failed', text }>, done: Promise<[{ name, ok, text }]>, stop() }
 ```
 
+App turns, ACP and sign-in use `launchGroup` in `src/process-group.js`.
+On Stop it asks the group to exit, then forces remaining programs to quit
+after a second. On Windows it uses `taskkill /T`. An exit handler makes a
+last attempt if twinwork exits early. A hard system kill skips exit handlers.
+A program that detaches and outlives its parent can escape cleanup.
+
 ## Worker: an AI that can be given a turn
 
 Everything `run` can start looks like this, whatever is behind it.

@@ -178,7 +178,7 @@ export function startRun(store, goal, { ais, lead: leadName, maxTurns = 8, extra
       await new Promise((r) => setTimeout(r, POLL_MS));
     }
     await Promise.all(turns);
-    for (const m of all()) m.worker?.close();
+    await Promise.all(all().map((m) => m.worker?.close()));
     return all().filter((m) => m.turns).map((m) => ({ name: m.ai.name, ok: m.state !== 'failed', text: m.text }));
   }
 

@@ -1,7 +1,7 @@
 // Drives any app that speaks the Agent Client Protocol (version 1): one
 // process and one session, given one turn after another.
 // https://agentclientprotocol.com
-import { spawn, spawnSync } from 'node:child_process';
+import { launchGroup } from './process-group.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { localServer } from './files.js';
@@ -14,7 +14,6 @@ import { UserError } from './store.js';
 const PROTOCOL = 1;
 const READY_MS = 120_000; // the first start may download the app or wait for its other tool servers
 const CANCEL_MS = 3_000;
-const KILL_MS = 1_500;
 const TOUCH_MS = 1_000;
 const WINDOWS = process.platform === 'win32';
 
@@ -69,18 +68,13 @@ const NOISE = /^\s*$|^\s+at |^\s*\^+\s*$|^Node\.js v|^\(Use `node --trace|\b(?:D
 const problem = (code, message) => Object.assign(new Error(message), { code });
 const stopped = () => new Error('Stopped.');
 
-// If we exit without closing, take the apps with us.
-const running = new Set();
-process.on('exit', () => running.forEach((kill) => kill('SIGKILL')));
-
 /** One app process and the JSON-RPC connection to it. onEnd gets the reason it stopped. */
 function launch({ bin, args, env, cwd, log, onRequest, onUpdate, onEnd }) {
   const redact = redactor(env);
   const note = (text) => log(redact(text));
   // npm installs .cmd files on Windows, which only start through the shell.
   const shell = WINDOWS && /\.(cmd|bat)$/i.test(bin);
-  // Its own process group, so that stopping it also stops whatever it started.
-  const child = spawn(shell ? `"${bin}"` : bin, args, { cwd, env, shell, detached: !WINDOWS, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+  const { child, stop, settled } = launchGroup(bin, args, { cwd, env, shell });
   const waiting = new Map();
   let nextId = 0;
   let ended = null;
@@ -92,24 +86,9 @@ function launch({ bin, args, env, cwd, log, onRequest, onUpdate, onEnd }) {
     if (!NOISE.test(clean)) tail = [...tail, redact(clean).slice(0, 500)].slice(-5);
   };
 
-  function signal(name) {
-    if (!child.pid) return;
-    if (WINDOWS) {
-      if (child.exitCode === null) spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f'], { windowsHide: true });
-      return;
-    }
-    try {
-      process.kill(-child.pid, name);
-    } catch {
-      // nothing left in the group
-    }
-  }
-  running.add(signal);
-
   function end(error) {
     if (ended) return;
     ended = error;
-    running.delete(signal);
     for (const w of waiting.values()) w.reject(error);
     waiting.clear();
     onEnd(error);
@@ -158,13 +137,11 @@ function launch({ bin, args, env, cwd, log, onRequest, onUpdate, onEnd }) {
     note(`${line}\n`);
     complain(line);
   });
-  child.stdin.on('error', () => {}); // it exited before reading; 'exit' says why
 
   child.on('error', (e) => end(new UserError(`Couldn't start ${path.basename(bin)}: ${e.message}`)));
   const report = (code, sig) => end(new Error(tail.join('\n') || (sig ? `It was stopped by the system (${sig}).` : `It exited with code ${code}.`)));
   child.on('close', report);
   child.on('exit', (code, sig) => {
-    signal('SIGKILL'); // whatever it left running
     // 'close' brings the last of its output, but never comes if something else still holds the pipe.
     setTimeout(report, 300, code, sig);
   });
@@ -178,13 +155,12 @@ function launch({ bin, args, env, cwd, log, onRequest, onUpdate, onEnd }) {
         waiting.set(id, { resolve, reject });
         write({ id, method, params });
       }),
-    kill() {
+    async kill() {
       if (!ended) {
         child.stdin.end();
-        signal('SIGTERM');
-        setTimeout(() => !ended && signal('SIGKILL'), KILL_MS).unref();
+        stop();
       }
-      return gone;
+      await Promise.all([gone, settled]);
     },
   };
 }
@@ -402,7 +378,7 @@ export function acpWorker({ bin, args = [], env = process.env, root, name, store
         return session.sessionId;
       })()]);
     } catch (e) {
-      mine.kill();
+      await mine.kill();
       throw explain(e);
     } finally {
       clearTimeout(timer);

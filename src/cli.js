@@ -118,6 +118,7 @@ const commands = {
     };
     process.once('SIGINT', quit);
     process.once('SIGTERM', quit);
+    process.once('SIGHUP', quit);
   },
 
   async run() {
@@ -176,7 +177,7 @@ const commands = {
       for (const q of waiting.splice(0)) q.resolve(false);
       run.stop();
     };
-    process.on('SIGINT', interrupt);
+    for (const event of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(event, interrupt);
     const input = process.stdin.isTTY ? readline.createInterface({ input: process.stdin }) : null;
     input?.on('SIGINT', interrupt);
     input?.on('line', (line) => {

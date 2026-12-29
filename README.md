@@ -20,7 +20,7 @@ twinwork
 2. Switch on the AIs you want.
 3. Type what you want done and press **Start**.
 
-One AI plans, then they all work. You can read along, write to them, or stop them at any time. Keep the terminal window open while they work.
+One AI plans, then they all work. You can read along, write to them, or stop them at any time. Keep the terminal window open while they work. **Stop** also shuts down programs the apps started, such as test runs and local servers. Save any work you need before stopping.
 
 To update, run the install command again. To try it without installing, or if the install says you don't have permission, use `npx github:samxdevs/twinwork` wherever this guide says `twinwork`. twinwork isn't on npm, so don't run `npx twinwork`: a package with that name wouldn't be ours.
 
