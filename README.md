@@ -1,6 +1,6 @@
 # twinwork
 
-Put any number of AIs to work in one project folder at the same time. They split the job, message each other while they work, and are stopped from editing a file another one is using.
+Put any number of AIs to work in one project folder at the same time. They split the job, message each other while they work, and see which files others are using.
 
 ## Start in one minute
 
@@ -105,7 +105,7 @@ A chat that has finished its turn sees new messages the next time you type in it
 |---|---|
 | **Messages** | To one AI or to everyone. |
 | **Tasks** | Who is doing what. Two AIs can't take the same task. |
-| **Files in use** | An edit to a file someone else is using is stopped, with a note saying who has it. |
+| **Files in use** | The team can reserve files and folders. Which edits can be stopped depends on the app. |
 | **Notes** | Decisions everyone must follow. |
 
 ## Commands
@@ -156,7 +156,9 @@ Options for `run`:
 - API and website AIs can change files only inside the project, and never in `.git` or an app's settings folder. Their commands can't use the network or read the rest of your home folder, or secret files in the project such as `.env`. That also means they can't run dev servers or tests that open a local port. If your system has no sandbox, twinwork asks you before each command.
 - Other apps can edit files in the project. For anything else they want permission for, twinwork asks you.
 
-**Not every change is checked.** File edits are stopped when they clash. A command that rewrites files isn't. Some of the apps in the second row of the list may edit without asking first. Then twinwork can only tell that AI afterwards that the file was in use.
+**Which edits can be stopped?** Claude Code normally checks edits before making them. For ChatGPT (Codex), run `twinwork init chatgpt`, trust the project and review the twinwork hooks in `/hooks` to enable checks before edits. Without trusted hooks, a change can already be on disk when twinwork learns about it. In a team run, twinwork warns both AIs when Codex reports a completed file change that clashes with a claim. Check the file before continuing.
+
+Commands that rewrite files can go unnoticed. Some of the apps in the second row of the list may edit without asking first. Then twinwork can only tell that AI afterwards that the file was in use.
 
 ### Website terms
 

@@ -143,6 +143,12 @@ out(result, payload) -> { stdout?: object, stderr?: string, exit?: number }
 
 `hook.js` decides, the app only translates. When there is nothing to say, `out` isn't called.
 
+Codex requires [individual hook trust](https://developers.openai.com/codex/hooks).
+The connector leaves trust alone. It also checks completed `file_change`
+items from `codex exec --json` with `store.edited`. The store claims free
+paths and sends both sides a message for each clash in one transaction.
+This cannot prevent or undo an edit.
+
 ## ACP: `src/acp.js`
 
 Dozens of apps speak the [Agent Client Protocol](https://agentclientprotocol.com).

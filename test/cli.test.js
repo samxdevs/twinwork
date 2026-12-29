@@ -232,3 +232,26 @@ test('init connects an app by name even when it was not found', async () => {
   assert.ok((await connect(store, ['cursor'])).files.includes(path.join('.cursor', 'mcp.json')));
   await assert.rejects(connect(store, ['nope']), /can't connect "nope".*cursor/);
 });
+
+test('without trusted hooks Codex reports a completed clash to both AIs', () => {
+  const root = tmp();
+  const s = new Store(root);
+  s.claim('a', ['src']);
+  const codex = stub(root, 'codex', `
+if (args.includes('--dangerously-bypass-hook-trust') || args.includes('--trust')) throw new Error('changed trust');
+const edit = (status, paths) => out({ type: 'item.completed', item: {
+  type: 'file_change', status, changes: paths.map(path => ({path, kind: 'update'})),
+} });
+edit('failed', ['src/skipped.js']);
+edit('completed', ['free.js', 'src/taken.js']);
+`);
+  const r = cli(root, ['run', '--with', 'chatgpt', '--max-turns', '1', 'edit'], { env: { TWINWORK_CODEX: codex } });
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  for (const to of ['chatgpt', 'a']) {
+    const messages = s.state().messages.filter((m) => m.to === to);
+    assert.equal(messages.length, 1);
+    assert.match(messages[0].text, /chatgpt.*src\/taken.js.*a /);
+  }
+  assert.deepEqual(s.state().claims.map((c) => c.path), ['src']);
+  assert.ok(!fs.existsSync(path.join(root, '.codex')));
+});

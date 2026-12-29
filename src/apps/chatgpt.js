@@ -43,7 +43,7 @@ function ownPlan() {
   return env;
 }
 
-function start({ root, name, bin, extra = [], log }) {
+function start({ root, name, bin, store, extra = [], log }) {
   const { command, args: server } = localServer(name, root);
   const set = (key, value) => ['-c', `mcp_servers.twinwork.${key}=${JSON.stringify(value)}`];
   const has = (...flags) => extra.some((a) => flags.some((f) => a === f || a.startsWith(`${f}=`)));
@@ -70,6 +70,15 @@ function start({ root, name, bin, extra = [], log }) {
         }
         if (e.type === 'thread.started') id = e.thread_id;
         if (e.type === 'item.completed' && e.item?.type === 'agent_message') text = e.item.text;
+        if (e.type === 'item.completed' && e.item?.type === 'file_change' && e.item.status === 'completed' && Array.isArray(e.item.changes)) {
+          // Trust belongs to the user. A blanket bypass would also enable unrelated project hooks.
+          const files = e.item.changes.map((c) => c?.path).filter((p) => typeof p === 'string' && p);
+          try {
+            store.edited(name, files);
+          } catch (error) {
+            problem = error.message;
+          }
+        }
         if (e.type === 'turn.failed') problem = e.error?.message ?? 'The turn failed.';
       };
       try {

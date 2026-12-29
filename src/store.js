@@ -449,6 +449,26 @@ export class Store {
     });
   }
 
+  // The app already made this edit. Warn both sides while the claim is
+  // still visible, and reserve the other files in the same patch.
+  edited(by, files) {
+    const paths = new Set(files.map((f) => this.rel(f)).filter(Boolean));
+    if (!paths.size) return;
+    this.tx((s, append) => {
+      let id = s.msgSeq;
+      const fresh = [];
+      for (const p of paths) {
+        const owners = new Set(s.claims.filter((c) => overlaps(c.path, p) && (c.by !== by || c.run !== currentRun())).map((c) => c.by));
+        for (const owner of owners) {
+          const text = `${by} changed ${p} while ${owner} had it in use. Check the changes together before editing it again.`;
+          for (const to of new Set([by, owner])) append({ t: 'msg', id: ++id, from: 'twinwork', to, quiet: false, text: text.slice(0, MAX_TEXT) });
+        }
+        if (!owners.size && !s.claims.some((c) => covers(c.path, p))) fresh.push(p);
+      }
+      if (fresh.length) append({ t: 'claim', by, paths: fresh, auto: true });
+    });
+  }
+
   release(by, paths) {
     const clean = paths?.length ? this.#paths(paths) : null;
     this.tx((_, append) => append({ t: 'release', by, paths: clean }));
