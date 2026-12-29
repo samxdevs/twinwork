@@ -341,6 +341,8 @@ To switch it on in Chrome, Edge, Brave or another Chromium browser:
       if (!own?.client || own.client.test(client)) return me;
       return apps.find((a) => a.client?.test(client))?.name ?? me;
     };
+    const { values } = options({ as: text, run: text });
+    if (values.run) process.env.TWINWORK_RUN = values.run;
     serve(open(), ownName(), version(), identify);
   },
 

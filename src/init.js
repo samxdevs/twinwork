@@ -46,7 +46,9 @@ export function prepare(dir) {
     write(path.join(runtime, 'package.json'), `${JSON.stringify({ type: 'module', version: version() })}\n`);
   }
   write(path.join(root, DIR, '.gitignore'), 'log.jsonl\nteam.json*\nseen/\nrun/\nlock*\n');
-  return new Store(root);
+  const store = new Store(root);
+  store.recover();
+  return store;
 }
 
 const ours = (text) => text !== null && text.includes('twinwork');

@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { inbox, status } from './format.js';
-import { Store } from './store.js';
+import { currentRun, Store } from './store.js';
 
 const POLL_MS = 300;
 // A website AI may be waiting for the person to press send, and they may have gone home.
@@ -56,25 +56,26 @@ export function startRun(store, goal, { ais, lead: leadName, maxTurns = 8, extra
   const available = (name) => (members.has(name) ? usable(members.get(name)) : website().some((w) => w.name === name));
 
   function leave(m, why) {
-    for (const t of store.state().tasks.values()) {
-      if (t.owner === m.ai.name && t.status === 'doing') store.updateTask(m.ai.name, t.id, 'todo', `${m.ai.name} stopped before finishing this.`);
-    }
-    store.release(m.ai.name);
+    m.left = true;
+    store.freeWorker(m.ai.name);
     // Quiet: anyone waiting for a reply hears it, nobody is woken just for this.
     store.send('twinwork', `${m.ai.name} ${why} and won't reply. Carry on without them.`, { quiet: true });
     if (m === planner) planner = all().find(usable) ?? planner;
   }
 
   function begin(m, prompt) {
+    m.left = false;
     m.state = 'working';
     m.turns += 1;
     m.stop = new AbortController();
     const { name } = m.ai;
     const log = (text) => fs.appendFileSync(path.join(logs, `${name}.log`), text);
-    const turn = (async () => {
+    const turn = Promise.resolve().then(async () => {
       try {
         m.worker ??= await m.ai.start({ root: store.root, name, extra: extra[name] ?? [], store, log, ask: (q) => ask({ from: name, ...q }) });
+        m.stop.signal.throwIfAborted();
         const { text } = await m.worker.turn(prompt, { signal: m.stop.signal });
+        m.stop.signal.throwIfAborted();
         if (text) m.text = text;
         m.state = 'idle';
       } catch (e) {
@@ -92,7 +93,7 @@ export function startRun(store, goal, { ais, lead: leadName, maxTurns = 8, extra
         store.releaseAuto(name);
         turns.delete(turn);
       }
-    })();
+    });
     turns.add(turn);
   }
 
@@ -131,7 +132,7 @@ export function startRun(store, goal, { ais, lead: leadName, maxTurns = 8, extra
 
   /** When everyone has stopped: loose ends first, then one last look by the planner. */
   function lastCall(m, s) {
-    const left = [...s.tasks.values()].find((t) => t.status === 'doing' && t.owner === m.ai.name && !m.seen.has(`doing ${t.id}`));
+    const left = [...s.tasks.values()].find((t) => t.status === 'doing' && t.run === currentRun() && t.owner === m.ai.name && !m.seen.has(`doing ${t.id}`));
     if (left) {
       m.seen.add(`doing ${left.id}`);
       return unfinished(left);
@@ -159,11 +160,15 @@ export function startRun(store, goal, { ais, lead: leadName, maxTurns = 8, extra
     );
   }
 
-  async function loop() {
+  async function schedule() {
     while (!stopped) {
+      for (const m of all()) {
+        if (!m.turns || m.left || store.isOn(m.ai.name)) continue;
+        if (m.state === 'working') m.stop.abort();
+        else leave(m, 'was switched off');
+      }
       const s = store.state();
       const free = all().filter((m) => m.state === 'idle' && m.turns < maxTurns && usable(m));
-      for (const m of all()) if (m.state === 'working' && !store.isOn(m.ai.name)) m.stop.abort();
       for (const m of free) {
         const prompt = nextFor(m, s);
         if (prompt) begin(m, prompt);
@@ -177,14 +182,22 @@ export function startRun(store, goal, { ais, lead: leadName, maxTurns = 8, extra
       }
       await new Promise((r) => setTimeout(r, POLL_MS));
     }
-    await Promise.all(turns);
-    await Promise.all(all().map((m) => m.worker?.close()));
+  }
+
+  async function loop() {
+    try {
+      await schedule();
+    } finally {
+      for (const m of all()) if (m.state === 'working') m.stop.abort();
+      await Promise.allSettled(turns);
+      await Promise.all(all().map((m) => m.worker?.close()));
+    }
     return all().filter((m) => m.turns).map((m) => ({ name: m.ai.name, ok: m.state !== 'failed', text: m.text }));
   }
 
   return {
     members,
-    done: loop(),
+    done: store.withWorkers([...members.keys()], loop),
     stop() {
       stopped = true;
       for (const m of all()) m.stop?.abort();

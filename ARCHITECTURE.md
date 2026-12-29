@@ -73,6 +73,16 @@ after a second. On Windows it uses `taskkill /T`. An exit handler makes a
 last attempt if twinwork exits early. A hard system kill skips exit handlers.
 A program that detaches and outlives its parent can escape cleanup.
 
+### Work left behind
+
+`Store.withWorkers` records the run ID, names and process ID before work starts.
+Async calls carry the ID through `AsyncLocalStorage`, apps and hooks through
+`TWINWORK_RUN`, and tool servers also through `--run`. A single `free` event
+releases matching claims and clears unfinished owners. Blocked tasks keep
+their reason. Old logs and independently opened windows have no run ID.
+On startup `recover()` only closes runs whose process no longer exists.
+The project lock also protects changes to the switches in `team.json`.
+
 ## Worker: an AI that can be given a turn
 
 Everything `run` can start looks like this, whatever is behind it.

@@ -1,14 +1,21 @@
 // Shared state for one project: a single append-only log that every agent
 // replays. One appended line per change means a crash can never leave two
 // files disagreeing, and `twinwork watch` is just a tail of the same file.
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// A window opened by the user can have the same AI name as a worker.
+// Carry ownership through async tool calls, and across the app boundary.
+const runs = new AsyncLocalStorage();
+export const currentRun = () => runs.getStore() ?? process.env.TWINWORK_RUN;
+
 export const DIR = '.twinwork';
 export const HUMAN = 'human';
 const LOCK_STALE_MS = 10_000;
-const LOCK_WAIT_MS = 5_000;
+const LOCK_WAIT_MS = LOCK_STALE_MS + 1_000;
 // Long enough to survive a slow build, short enough that a closed window
 // doesn't hold files for the rest of the day.
 const CLAIM_IDLE_MS = 30 * 60_000;
@@ -97,9 +104,23 @@ export class Store {
   }
 
   state() {
-    const s = { messages: [], tasks: new Map(), notes: new Map(), claims: [], cursors: {}, wakes: {}, msgSeq: 0, taskSeq: 0 };
+    const s = { runs: new Map(), messages: [], tasks: new Map(), notes: new Map(), claims: [], cursors: {}, wakes: {}, msgSeq: 0, taskSeq: 0 };
     for (const e of this.events()) {
       switch (e.t) {
+        case 'workers':
+          s.runs.set(e.run, e);
+          break;
+        case 'free': {
+          const owned = (name) => e.names.includes(name);
+          for (const task of s.tasks.values()) {
+            if (task.run !== e.run || !owned(task.owner) || task.status === 'done') continue;
+            if (task.status === 'doing') task.status = 'todo';
+            task.owner = null;
+          }
+          s.claims = s.claims.filter((c) => c.run !== e.run || !owned(c.by));
+          if (e.end) s.runs.delete(e.run);
+          break;
+        }
         case 'msg':
           s.messages.push(e);
           s.msgSeq = e.id;
@@ -108,21 +129,21 @@ export class Store {
           s.cursors[e.by] = e.upto;
           break;
         case 'task':
-          s.tasks.set(e.id, { id: e.id, title: e.title, files: e.files, owner: e.owner, status: 'todo', note: '' });
+          s.tasks.set(e.id, { run: e.run, id: e.id, title: e.title, files: e.files, owner: e.owner, status: 'todo', note: '' });
           s.taskSeq = e.id;
           break;
         case 'task_set': {
           const task = s.tasks.get(e.id);
-          if (task) Object.assign(task, { status: e.status, owner: e.owner, note: e.note ?? task.note, at: e.at });
+          if (task) Object.assign(task, { run: e.run, status: e.status, owner: e.owner, note: e.note ?? task.note, at: e.at });
           break;
         }
         case 'claim':
-          for (const p of e.paths) s.claims.push({ path: p, by: e.by, auto: !!e.auto, task: e.task ?? null, at: Date.parse(e.at) });
+          for (const p of e.paths) s.claims.push({ run: e.run, path: p, by: e.by, auto: !!e.auto, task: e.task ?? null, at: Date.parse(e.at) });
           break;
         case 'release':
           s.claims = s.claims.filter(
             (c) =>
-              c.by !== e.by ||
+              c.by !== e.by || c.run !== e.run ||
               (e.auto && !c.auto) ||
               (e.task != null && c.task !== e.task) ||
               (e.paths && !e.paths.some((p) => covers(p, c.path))),
@@ -154,6 +175,7 @@ export class Store {
   }
 
   #append(e) {
+    if (['claim', 'release', 'task', 'task_set'].includes(e.t)) e.run = currentRun();
     const fd = fs.openSync(this.log, 'a+');
     try {
       const { size } = fs.fstatSync(fd);
@@ -191,6 +213,36 @@ export class Store {
       }
       sleep(5 + Math.random() * 20);
     }
+  }
+
+  recover() {
+    if (!this.state().runs.size) return;
+    this.tx((s, append) => {
+      for (const { run, names, pid } of s.runs.values()) {
+        if (!Number.isSafeInteger(pid) || pid <= 0) continue;
+        try {
+          process.kill(pid, 0);
+        } catch (e) {
+          if (e.code === 'ESRCH') append({ t: 'free', run, names, end: true });
+        }
+      }
+    });
+  }
+
+  async withWorkers(names, work) {
+    this.recover();
+    const run = randomUUID();
+    this.tx((_, append) => append({ t: 'workers', run, names, pid: process.pid }));
+    try {
+      return await runs.run(run, work);
+    } finally {
+      this.tx((_, append) => append({ t: 'free', run, names, end: true }));
+    }
+  }
+
+  freeWorker(name) {
+    const run = currentRun();
+    if (run) this.tx((_, append) => append({ t: 'free', run, names: [name] }));
   }
 
   // --- presence ------------------------------------------------------------
@@ -233,7 +285,7 @@ export class Store {
   }
 
   setPaused(paused) {
-    this.#saveTeam({ ...this.#team(), paused: !!paused });
+    this.tx(() => this.#saveTeam({ ...this.#team(), paused: !!paused }));
   }
 
   /** The user's own switch for this AI, whether or not everything is paused. */
@@ -247,9 +299,11 @@ export class Store {
   }
 
   setOn(name, on) {
-    const team = this.#team();
-    const off = team.off.filter((n) => n !== name);
-    this.#saveTeam({ ...team, off: on ? off : [...off, name] });
+    this.tx(() => {
+      const team = this.#team();
+      const off = team.off.filter((n) => n !== name);
+      this.#saveTeam({ ...team, off: on ? off : [...off, name] });
+    });
   }
 
   // --- messages ------------------------------------------------------------
@@ -328,7 +382,7 @@ export class Store {
     return this.tx((s, append) => {
       const task = s.tasks.get(Number(id));
       if (!task) throw new UserError(`There is no task #${id}. Call team_status to see the board.`);
-      if (task.status === 'doing' && task.owner && task.owner !== by) {
+      if (task.status === 'doing' && task.owner && (task.owner !== by || task.run !== currentRun())) {
         throw new UserError(`${task.owner} is already working on #${task.id}. Pick another task, or message them first.`);
       }
       if (status === 'doing') {
@@ -365,7 +419,7 @@ export class Store {
 
   #conflict(s, by, paths) {
     for (const p of paths) {
-      const c = s.claims.find((x) => x.by !== by && overlaps(x.path, p));
+      const c = s.claims.find((x) => (x.by !== by || x.run !== currentRun()) && overlaps(x.path, p));
       if (c) return `${c.by} is working on ${c.path}${c.task ? ` for task #${c.task}` : ''}.`;
     }
     return null;
@@ -402,7 +456,7 @@ export class Store {
   }
 
   releaseAuto(by) {
-    if (!this.state().claims.some((c) => c.by === by && c.auto)) return;
+    if (!this.state().claims.some((c) => c.by === by && c.run === currentRun() && c.auto)) return;
     this.tx((_, append) => append({ t: 'release', by, auto: true }));
   }
 

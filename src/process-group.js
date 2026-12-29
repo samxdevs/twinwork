@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import path from 'node:path';
+import { currentRun } from './store.js';
 
 const windows = process.platform === 'win32';
 const running = new Set();
@@ -32,6 +33,7 @@ function separateGroups(pid) {
 }
 
 export function launchGroup(bin, args, { cwd, env, shell = false }) {
+  if (currentRun()) env = { ...env, TWINWORK_RUN: currentRun() };
   const child = spawn(shell ? `"${bin}"` : bin, args, { cwd, env, shell, detached: !windows, windowsHide: true });
   child.stdin.on('error', () => {}); // an app can exit before reading
   const { pid } = child;

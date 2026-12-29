@@ -71,6 +71,10 @@ twinwork add --name myapp --command "myapp acp"
 
 `twinwork list` shows what was found on your computer.
 
+## When a run ends
+
+Finished tasks stay on the board. If an AI stops, fails or is switched off, its unfinished work and files are free for the team to take. If twinwork quits unexpectedly, open the project again to free work from that run. This leaves claims from separate app windows alone.
+
 ## Turn it on and off
 
 Use the switches in the panel, or:

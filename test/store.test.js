@@ -121,3 +121,43 @@ test('a big backlog is trimmed to the newest messages', () => {
   assert.match(text, /9:xxx/);
   assert.match(text, /older not shown/);
 });
+
+test('startup reclaims a dead run but leaves open windows and live runs alone', async () => {
+  const s = fresh();
+  s.claim('a', ['window']);
+  const runUrl = new URL('../src/run.js', import.meta.url).href;
+  await inProcess(s.root, `
+    import { startRun } from '${runUrl}';
+    startRun(s, 'go', { ais: [{ name: 'a', start: () => ({ turn() {
+      s.addTasks('a', [{ title: 'work', files: ['file'] }]);
+      s.updateTask('a', 1, 'doing');
+      s.claim('a', ['other']);
+      process.exit(0);
+    } }) }] });
+  `);
+  assert.equal(s.state().tasks.get(1).status, 'doing');
+  const { prepare } = await import('../src/init.js');
+  const restarted = prepare(s.root);
+  assert.deepEqual(restarted.state().claims.map((c) => c.path), ['window']);
+  await restarted.withWorkers(['b'], async () => {
+    restarted.updateTask('b', 1, 'doing');
+    prepare(s.root);
+    assert.equal(s.state().tasks.get(1).status, 'doing');
+  });
+});
+
+test('both switches wait for an in-progress settings change', async () => {
+  for (const change of ["s.setOn('b', false)", 's.setPaused(true)']) {
+    const s = fresh();
+    await inProcess(s.root, `
+      import fs from 'node:fs';
+      import { spawn } from 'node:child_process';
+      fs.mkdirSync(s.lockDir);
+      spawn(process.execPath, ['-e', "const fs = require('fs'); setTimeout(() => { fs.writeFileSync(process.argv[1], JSON.stringify({off:['a']})); fs.rmdirSync(process.argv[2]); }, 100)", s.teamFile, s.lockDir]);
+      ${change};
+    `);
+    assert.equal(s.isSwitchedOn('a'), false);
+    assert.equal(s.isSwitchedOn('b'), change.includes('Paused'));
+    assert.equal(s.paused(), change.includes('Paused'));
+  }
+});

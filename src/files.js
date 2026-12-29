@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DIR, UserError } from './store.js';
+import { currentRun, DIR, UserError } from './store.js';
 
 export const CLI = `${DIR}/runtime/cli.js`;
 
@@ -11,7 +11,12 @@ export const serverCommand = (name, base = '.') => ({ command: 'node', args: [pa
 export const hookCommand = (name, base = '.') => `node "${path.posix.join(base, CLI)}" hook --as ${name}`;
 
 /** The same server when we start the app ourselves: absolute, and it works even if node isn't on PATH. */
-export const localServer = (name, root) => ({ ...serverCommand(name, root), command: process.execPath });
+export function localServer(name, root) {
+  const { args } = serverCommand(name, root);
+  // Some apps start tool servers with an allowlist of environment variables.
+  if (currentRun()) args.push('--run', currentRun());
+  return { command: process.execPath, args };
+}
 
 export function onPath(...names) {
   const all = process.platform === 'win32' ? names.flatMap((n) => [`${n}.exe`, `${n}.cmd`]) : names;

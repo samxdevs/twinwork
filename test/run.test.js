@@ -202,3 +202,33 @@ test('the planner still checks the result when the last task is finished during 
   assert.match(prompts[1] ?? '', /Every task is done/);
   assert.equal(results[0].text, 'tests pass');
 });
+
+function takeWork(s) {
+  const [{ id }] = s.addTasks('a', [{ title: 'work', files: ['file'] }]);
+  s.updateTask('a', id, 'doing');
+  s.claim('a', ['other']);
+  s.claimForEdit('a', ['edited']);
+}
+
+for (const ending of ['stop', 'finish', 'fail', 'off']) {
+  test(ending + ' gives back unfinished work and preserves a separate window', async () => {
+    const s = fresh();
+    s.claim('a', ['window']);
+    s.claimForEdit('a', ['manual']);
+    const a = ai('a', async (_, { signal }) => {
+      takeWork(s);
+      if (ending === 'fail') throw new Error('crashed');
+      if (ending === 'finish') return;
+      if (ending === 'off') s.setOn('a', false);
+      else run.stop();
+      if (!signal.aborted) await new Promise((resolve) => signal.addEventListener('abort', resolve));
+    });
+    const run = startRun(s, 'go', { ais: [a], maxTurns: 1 });
+    await run.done;
+    const { tasks, claims } = s.state();
+    assert.equal(tasks.get(1).status, 'todo');
+    assert.equal(tasks.get(1).owner, null);
+    assert.deepEqual(claims.map((c) => c.path), ['window', 'manual']);
+    s.updateTask('b', 1, 'doing');
+  });
+}
