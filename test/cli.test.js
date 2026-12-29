@@ -261,3 +261,22 @@ test('the unattended silence limit must be a positive whole number', () => {
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /--idle-minutes must be/);
 });
+
+test('a retry resumes the Codex thread and checks finished tasks before continuing', () => {
+  const root = tmp();
+  const codex = stub(root, 'codex', `
+if (!args.includes('resume')) {
+  out({ type: 'thread.started', thread_id: 'same-thread' });
+  store.addTasks('chatgpt', [{ title: 'done once' }]);
+  store.updateTask('chatgpt', 1, 'done');
+  out({ type: 'turn.failed', error: { message: 'connection reset' } });
+} else {
+  if (args[args.indexOf('resume') + 1] !== 'same-thread' || !prompt.includes('[done] done once')) throw new Error('lost work');
+  out({ type: 'item.completed', item: { type: 'agent_message', text: 'resumed safely' } });
+}
+`);
+  const r = cli(root, ['run', '--with', 'chatgpt', 'go'], { env: { TWINWORK_CODEX: codex } });
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.match(r.stdout, /resumed safely/);
+  assert.equal(new Store(root).state().tasks.size, 1);
+});

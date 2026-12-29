@@ -274,11 +274,11 @@ export async function startHub(store, { port: firstPort = 4747, deps = {} } = {}
     if (closed) throw new Refused(503, 'twinwork is closing.');
     if (!m.found) throw new Refused(409, `Install ${m.label} first.`);
     if (!m.account) throw new Refused(409, `Open ${m.label} and sign in there. twinwork can't start that for this app.`);
-    if (signins.get(m.name)?.job) return;
+    if (signins.get(m.name)?.job) return signins.get(m.name).run;
     const mine = { job: m.account.signIn(), problem: null };
     signins.set(m.name, mine);
     looks += 1;
-    mine.job.done.then(async (ok) => {
+    const done = mine.job.done.then(async (ok) => {
       await accounts.get(m.name)?.job; // that answer may be from before
       if (ok) accounts.set(m.name, { ...accounts.get(m.name), state: 'in', at: Date.now(), job: null });
       await check(m);
@@ -287,7 +287,18 @@ export async function startHub(store, { port: firstPort = 4747, deps = {} } = {}
       if (!mine.cancelled && (!ok || state === 'out')) mine.problem = 'The sign-in wasn\'t finished. Try again.';
       if (!mine.problem) signins.delete(m.name);
       looks += 1;
-    }).catch(report);
+      return ok && !mine.cancelled && state !== 'out';
+    }).catch((error) => {
+      mine.job = null;
+      mine.problem = 'Sign-in failed. Try again.';
+      report(error);
+      return false;
+    });
+    mine.run = { done, stop() {
+      mine.cancelled = true;
+      mine.job?.stop();
+    } };
+    return mine.run;
   }
 
   async function team() {
@@ -330,7 +341,7 @@ export async function startHub(store, { port: firstPort = 4747, deps = {} } = {}
     if (lead && !ais.some((m) => m.name === lead)) throw new Refused(400, 'The AI you picked to plan isn\'t on. Turn it on, or pick another one.');
 
     const mine = { active: true, over: false, goal, results: [] };
-    const { members, done, stop } = startRun(store, goal, { ais, lead: lead || undefined, ask: asker(mine), others: () => web.members() });
+    const { members, done, stop } = startRun(store, goal, { ais, lead: lead || undefined, ask: asker(mine), signIn: beginSignIn, others: () => web.members() });
     Object.assign(mine, { members, stop });
     mine.ended = done
       .catch((e) => {
@@ -529,7 +540,7 @@ export async function startHub(store, { port: firstPort = 4747, deps = {} } = {}
       await Promise.all((await installed()).filter((m) => m.account).map(check));
       return snapshot();
     },
-    'POST /api/signin': async ({ body }) => beginSignIn(await member(str(body, 'name', { max: 32 }))),
+    'POST /api/signin': async ({ body }) => { beginSignIn(await member(str(body, 'name', { max: 32 }))); },
     'POST /api/signin/stop': ({ body }) => {
       const mine = signins.get(str(body, 'name', { max: 32 }));
       if (!mine?.job) return;

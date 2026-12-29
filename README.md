@@ -77,6 +77,12 @@ After 10 minutes without a sign of life, choose **Keep waiting** or **Stop this 
 
 When `twinwork run` has no interactive terminal, it stops a silent AI after 30 minutes. Use `--idle-minutes 60` to give it an hour.
 
+## If an app stops responding or signs out
+
+For a temporary problem, twinwork tries again after 2, 5 and 10 seconds. It reuses the conversation when the app can resume it and asks the AI to check the files and task board first. Check any interrupted command before relying on its result. API services have their own retry rules.
+
+If an app signs out during work, press **Sign in** and finish in your browser. For apps without a sign-in button, sign in inside the app and press **Try again**. You can also stop just that AI. Without an interactive terminal, `twinwork run` leaves it out. A usage limit or a permanent error stops that AI for this run.
+
 ## When a run ends
 
 Finished tasks stay on the board. If an AI stops, fails or is switched off, its unfinished work and files are free for the team to take. If twinwork quits unexpectedly, open the project again to free work from that run. This leaves claims from separate app windows alone.

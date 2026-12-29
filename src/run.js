@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { inbox, status } from './format.js';
+import { attemptTurn } from './retry.js';
 import { watchSilence } from './silence.js';
 import { currentRun, Store } from './store.js';
 
@@ -37,6 +38,7 @@ const finalCheck = 'Every task is done. Check that the combined result works, ru
 
 export function startRun(store, goal, {
   ais, lead: leadName, maxTurns = 8, extra = {}, others = () => [],
+  signIn = (ai) => ai.account.signIn(), retryMs = [2000, 5000, 10000],
   ask, interactive = !!ask, quietMs = 10 * 60_000, idleMs = 30 * 60_000,
 }) {
   const logs = path.join(store.dir, 'run');
@@ -85,9 +87,11 @@ export function startRun(store, goal, {
     };
     const turn = Promise.resolve().then(async () => {
       try {
-        m.worker ??= await m.ai.start({ root: store.root, name, extra: extra[name] ?? [], store, log, activity, ask: (q) => m.watch.ask(q) });
-        m.stop.signal.throwIfAborted();
-        const { text } = await m.worker.turn(prompt, { signal: m.stop.signal });
+        const { text } = await attemptTurn(m, prompt, { store, goal, retryMs, signIn, interactive }, async (input) => {
+          m.worker ??= await m.ai.start({ root: store.root, name, extra: extra[name] ?? [], store, log, activity, ask: (q) => m.watch.ask(q) });
+          m.stop.signal.throwIfAborted();
+          return m.worker.turn(input, { signal: m.stop.signal });
+        });
         m.stop.signal.throwIfAborted();
         if (text) m.text = text;
         m.state = 'idle';

@@ -50,18 +50,19 @@ export function watchSilence({ name, stop, ask, interactive, quietMs, idleMs, la
   }
   stop.signal.addEventListener('abort', close, { once: true });
   activity();
-  return {
-    activity, close,
-    async ask(q) {
-      if (questions.signal.aborted) return false;
-      pending++;
+  async function pause(work) {
+    if (questions.signal.aborted) return false;
+    pending++;
+    activity();
+    try {
+      return await work();
+    } finally {
+      pending--;
       activity();
-      try {
-        return await ask({ ...q, from: name }, questions.signal);
-      } finally {
-        pending--;
-        activity();
-      }
-    },
+    }
+  }
+  return {
+    activity, close, pause,
+    ask: (q) => pause(() => ask({ ...q, from: name }, questions.signal)),
   };
 }

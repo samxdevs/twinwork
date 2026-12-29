@@ -295,3 +295,66 @@ test('an obsolete silence question is withdrawn when output resumes', async () =
   assert.equal(withdrawn, true);
   assert.equal(r.ok, true);
 });
+
+test('a temporary failure resumes the same worker with a fresh board', async () => {
+  const s = fresh();
+  const a = ai('a', (_, { turn }) => {
+    if (turn === 1) {
+      takeWork(s);
+      s.updateTask('a', 1, 'done', 'tested');
+    }
+    if (turn < 3) throw new Error('503 Service unavailable');
+    return 'resumed';
+  });
+  let starts = 0;
+  const start = a.start;
+  a.start = (ctx) => { starts++; return start(ctx); };
+  const [result] = await startRun(s, 'go', { ais: [a], retryMs: [5, 10], maxTurns: 1 }).done;
+  assert.equal(result.text, 'resumed');
+  assert.equal(starts, 1);
+  assert.match(a.seen[1], /check.*files.*board.*first/i);
+  assert.match(a.seen[1], /\[done\] work.*tested/);
+  assert.equal(s.state().tasks.get(1).status, 'done');
+});
+
+test('retries are bounded and never doubled for API AIs or applied to a limit', async () => {
+  for (const [kind, message, attempts, failure] of [
+    ['app', 'ECONNRESET', 3, 'temporary'],
+    ['app', 'Usage limit reached', 1, 'usage_limit'],
+    ['app', 'Bad argument', 1, 'permanent'],
+    ['api', 'Service unavailable', 1, 'temporary'],
+  ]) {
+    const a = ai('a', () => { throw new Error(message); });
+    a.kind = kind;
+    const run = startRun(fresh(), 'go', { ais: [a], retryMs: [5, 10] });
+    await run.done;
+    assert.equal(a.seen.length, attempts);
+    assert.equal(run.members.get('a').failure, failure);
+  }
+});
+
+test('Stop interrupts the wait for a retry', async () => {
+  const a = ai('a', () => { throw new Error('connection reset'); });
+  const run = startRun(fresh(), 'go', { ais: [a], retryMs: [5000] });
+  await sleep(60);
+  run.stop();
+  await run.done;
+  assert.equal(a.seen.length, 1);
+});
+
+test('a signed-out app rejoins only after the person agrees and sign-in succeeds', async () => {
+  for (const [allow, ok] of [[true, true], [false, true], [true, false]]) {
+    const calls = [];
+    const a = ai('a', (_, { turn }) => {
+      if (turn === 1) throw new Error('Not logged in');
+      return 'back';
+    });
+    a.account = { signIn() { calls.push('login'); return { done: Promise.resolve(ok), stop() {} }; } };
+    const run = startRun(fresh(), 'go', { ais: [a], ask: async (q) => { calls.push(q.kind); return allow; } });
+    const [result] = await run.done;
+    assert.deepEqual(calls, allow ? ['signin', 'login'] : ['signin']);
+    assert.equal(result.ok, allow && ok);
+    if (result.ok) assert.equal(result.text, 'back');
+    else assert.equal(run.members.get('a').failure, 'signed_out');
+  }
+});

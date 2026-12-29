@@ -99,6 +99,20 @@ start({ root, name, bin, extra, store, ask, log, activity }) -> {
 - `log(text)` appends to `.twinwork/run/<name>.log`.
 - The same worker gets several turns and must remember the earlier ones.
 
+### Interrupted turns
+
+`attemptTurn` in `src/retry.js` classifies failures as temporary, usage limit,
+signed out or permanent. Only temporary app errors get automatic retries,
+with cancellable waits of 2, 5 and 10 seconds. The same worker keeps its
+Claude session, Codex thread or live ACP session. A lost ACP process can
+only start fresh. Each retry gets the current board and goal. API
+requests keep the retry policy in `chat.js`.
+
+The `signin` question starts the app's own login only after approval. The
+panel shares its existing sign-in job and checks the account afterward.
+For an app without a login command, `manual` asks the person to sign in
+inside the app. One sign-in attempt is allowed per interrupted turn.
+
 ## Apps: `src/apps/*.js`
 
 Each file default-exports one app, or an array of them. Adding an AI means adding a file.

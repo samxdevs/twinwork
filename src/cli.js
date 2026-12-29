@@ -163,7 +163,11 @@ const commands = {
     const show = () => {
       const q = waiting[0];
       if (!q) return;
-      const choices = q.kind === 'silence' ? 'y to keep waiting, n to stop this AI' : 'y to allow it, n to refuse';
+      const choices = {
+        silence: 'y to keep waiting, n to stop this AI',
+        signin: 'y to sign in, n to stop this AI',
+        manual: 'y to try again, n to stop this AI',
+      }[q.kind] ?? 'y to allow it, n to refuse';
       console.log(`\n${who(q.from)} ${q.title}\n${q.detail ?? ''}\nType ${choices}.\n`);
     };
     const ask = (q, signal) => {

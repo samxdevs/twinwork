@@ -637,7 +637,11 @@ function renderAsk() {
   $('ask-detail').scrollTop = 0;
   problem('ask-error');
   $('ask-yes').disabled = $('ask-no').disabled = false;
-  const [yes, no] = q.kind === 'silence' ? ['Keep waiting', 'Stop this AI'] : ['Allow', "Don't allow"];
+  const [yes, no] = {
+    silence: ['Keep waiting', 'Stop this AI'],
+    signin: ['Sign in', 'Stop this AI'],
+    manual: ['Try again', 'Stop this AI'],
+  }[q.kind] ?? ['Allow', "Don't allow"];
   put($('ask-yes'), yes);
   put($('ask-no'), no);
   announce(`${q.from} ${q.title}. ${q.detail ?? ''} ${yes} or ${no}.`, true);

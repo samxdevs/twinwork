@@ -578,3 +578,38 @@ test('the panel withdraws a silence question when the AI becomes active', async 
   assert.deepEqual((await h.state()).questions, []);
   assert.equal((await h.post('/api/answer', { id: q.id, allow: false })).status, 404);
 });
+
+test('an app that signs out mid-run can sign in through the panel and rejoin', async (t) => {
+  const { startRun } = await import('../src/run.js');
+  let turns = 0;
+  let job;
+  const app = {
+    name: 'claude', label: 'Claude Code', kind: 'app', found: true,
+    start: () => ({
+      turn() {
+        if (++turns === 1) throw new Error('not signed in');
+        return { text: 'back' };
+      },
+      close() {},
+    }),
+    account: {
+      check: async () => ({ state: 'in', plan: 'Test' }),
+      signIn() {
+        job = { url: () => 'https://example.org/login' };
+        job.done = new Promise((r) => Object.assign(job, { finish: r, stop: () => r(false) }));
+        return job;
+      },
+    },
+  };
+  const h = await hub(t, { startRun, roster: async () => [app] });
+  assert.equal((await h.post('/api/run', { goal: 'go' })).status, 200);
+  const q = await until(async () => (await h.state()).questions[0]);
+  assert.equal(q.kind, 'signin');
+  assert.equal(job, undefined);
+  await h.post('/api/answer', { id: q.id, allow: true });
+  assert.equal((await h.state()).team[0].account.state, 'signing-in');
+  assert.equal(turns, 1);
+  job.finish(true);
+  await until(async () => !(await h.state()).run.active);
+  assert.equal((await h.state()).run.results[0].text, 'back');
+});
