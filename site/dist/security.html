@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security – twinwork</title>
+<meta name="description" content="How twinwork limits what AIs can do, what it can’t stop, and how to report a problem.">
+<meta property="og:title" content="Security – twinwork">
+<meta property="og:description" content="How twinwork limits what AIs can do, what it can’t stop, and how to report a problem.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://samxdevs.github.io/twinwork/security.html">
+<meta property="og:image" content="https://samxdevs.github.io/twinwork/assets/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/twinwork.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="assets/barlow-600.woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="wrap top">
+  <a class="mark" href="index.html"><img src="assets/twinwork.svg" alt="">twinwork</a>
+  <nav aria-label="Main">
+    <a class="wide" href="index.html#connect">Which AIs work</a>
+    <a href="index.html#install">Install</a>
+    <a href="index.html#questions">Questions</a>
+    <a href="https://github.com/samxdevs/twinwork">GitHub</a>
+  </nav>
+</header>
+<main id="content">
+<div class="wrap doc"><aside><nav aria-label="On this page"><ul><li><a href="#report">Report a problem</a></li><li><a href="#panel">The control panel</a></li><li><a href="#limits">What limits the AIs</a></li><li><a href="#cannot">What twinwork can’t stop</a></li><li><a href="#keys">Keep your keys safe</a></li></ul></nav></aside>
+<article><h1>Security</h1><p class="lead">twinwork lets AIs change files and run commands on your computer. This page says what limits them and what doesn’t.</p><p class="date">Last updated 29 December 2026</p>
+<h2 id="report">Report a problem</h2>
+<p><a href="https://github.com/samxdevs/twinwork/issues/new">Open an issue on GitHub</a> and say that you’ve found a security problem. Issues are public, so don’t include the details, a key or private code. We’ll arrange a private way to send them.</p>
+<h2 id="panel">The control panel</h2>
+<p>The panel accepts connections only from your own computer, and every request needs a random access code. Don’t share the panel’s full address: it can contain that code.</p>
+<h2 id="limits">What limits the AIs</h2>
+<ul><li><strong>Claude Code and Codex</strong> run commands in their own sandboxes. On Windows, use WSL2, because Claude’s sandbox doesn’t run natively there.</li>
+<li><strong>API and website AIs</strong> can change files only inside the project, and not in <code>.git</code> or an app’s settings folder. Their commands can’t use the network or read secret files such as <code>.env</code>. If your system has no sandbox, twinwork asks you before each command.</li>
+<li><strong>Other apps</strong> can edit files in the project. twinwork asks you about anything else they want permission for.</li></ul>
+<h2 id="cannot">What twinwork can’t stop</h2>
+<ul><li>A command that rewrites a file another AI is using. twinwork may not notice it.</li>
+<li>A project with harmful settings. Apps started by twinwork skip their “do you trust this folder?” question, so look through a downloaded project first.</li>
+<li>An AI sharing something it has read. The AIs are told not to share passwords or keys, but that’s an instruction and not a lock.</li></ul>
+<h2 id="keys">Keep your keys safe</h2>
+<p>Save API keys in the panel or with <code>twinwork add</code>. Avoid <code>export</code> in your terminal: on a Mac, commands an AI runs can read the environment of your other programs.</p>
+<p>If you think a key has leaked, cancel it on the service’s website first, then add a new one.</p>
+</article></div>
+</main>
+<footer class="end">
+  <div class="wrap foot">
+    <div>
+      <a class="mark" href="index.html"><img src="assets/twinwork.svg" alt="">twinwork</a>
+      <p>Free and open source under the MIT licence.</p>
+      <p>An independent project. It isn’t made or endorsed by OpenAI, Anthropic, Google, GitHub or any other company named here.</p>
+    </div>
+    <div><h2>Use it</h2><ul>
+      <li><a href="index.html#install">Install</a></li>
+      <li><a href="https://github.com/samxdevs/twinwork#readme">Full guide</a></li>
+      <li><a href="index.html#questions">Questions</a></li>
+    </ul></div>
+    <div><h2>Project</h2><ul>
+      <li><a href="https://github.com/samxdevs/twinwork">Source code</a></li>
+      <li><a href="https://github.com/samxdevs/twinwork/issues">Report a problem</a></li>
+      <li><a href="https://github.com/samxdevs/twinwork/blob/main/ARCHITECTURE.md">How it’s built</a></li>
+    </ul></div>
+    <div><h2>Legal</h2><ul>
+      <li><a href="privacy.html">Privacy</a></li>
+      <li><a href="terms.html">Terms</a></li>
+      <li><a href="security.html">Security</a></li>
+    </ul></div>
+  </div>
+</footer>
+</body>
+</html>

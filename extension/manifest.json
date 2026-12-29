@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "twinwork",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Put the AI on this website on your project's team, with one switch.",
   "icons": {
     "16": "icons/16.png",
